@@ -1,0 +1,211 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Grievance & Complaint Portal — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 50%, #C4B5FD 100%);
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            animation: float 8s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .circle1 { width: 280px; height: 280px; top: -70px; left: -70px; }
+        .circle2 { width: 200px; height: 200px; bottom: -50px; right: -50px; }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            position: relative;
+            z-index: 10;
+        }
+        .header { text-align: center; margin-bottom: 35px; }
+        .icon-top {
+            width: 68px;
+            height: 68px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            margin: 0 auto 16px auto;
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3);
+        }
+        .header h2 { font-size: 32px; color: #1e1b4b; margin-bottom: 6px; font-weight: 700; }
+        .header p { color: #4b5563; font-size: 15px; }
+
+        .alert {
+            padding: 14px 20px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .alert-success { background: rgba(46, 204, 113, 0.2); color: #1e824c; border: 1px solid rgba(46, 204, 113, 0.4); }
+        .alert-error, .alert-danger { background: rgba(231, 76, 60, 0.2); color: #c0392b; border: 1px solid rgba(231, 76, 60, 0.4); }
+
+        .card {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 26px;
+            padding: 35px;
+            box-shadow: 0 15px 40px rgba(108, 99, 255, 0.1);
+            margin-bottom: 30px;
+        }
+        .card h3 { font-size: 18px; color: #1e1b4b; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+
+        textarea {
+            width: 100%;
+            padding: 16px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.9);
+            outline: none;
+            font-size: 14px;
+            font-family: inherit;
+            color: #1f2937;
+            resize: vertical;
+            min-height: 140px;
+            transition: all 0.3s;
+            margin-bottom: 18px;
+        }
+        textarea:focus { border-color: #6c63ff; background: white; box-shadow: 0 0 15px rgba(108, 99, 255, 0.2); }
+
+        .btn-submit {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #6c63ff, #8e44ad);
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(108, 99, 255, 0.35); }
+
+        .complaint-item {
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .complaint-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .date-text { font-size: 12px; color: #6b7280; }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-pending { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+        .status-resolved { background: rgba(16, 185, 129, 0.18); color: #059669; }
+
+        .back-nav {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .back-nav a {
+            color: #4f46e5;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .back-nav a:hover { text-decoration: underline; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(12px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="circle circle1"></div>
+<div class="circle circle2"></div>
+
+<div class="container">
+    <div class="header">
+        <div class="icon-top"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h2>Grievance & Complaint Portal</h2>
+        <p>Submit academic or infrastructure complaints directly to the Principal Administration</p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fa-solid fa-circle-check"></i> {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- SUBMISSION CARD -->
+    <div class="card">
+        <h3><i class="fa-solid fa-pen-nib" style="color:#6c63ff;"></i> Submit a New Complaint</h3>
+        <form method="POST">
+            {% csrf_token %}
+            <textarea name="message" placeholder="Describe your grievance or complaint in detail (e.g. syllabus delay, lecture scheduling issue, academic concern)..." required></textarea>
+            <button type="submit" class="btn-submit">
+                <i class="fa-solid fa-paper-plane"></i> Submit Grievance
+            </button>
+        </form>
+    </div>
+
+    <!-- PREVIOUS COMPLAINTS -->
+    <div class="card">
+        <h3><i class="fa-solid fa-clock-rotate-left" style="color:#10b981;"></i> Your Past Submissions</h3>
+        {% for c in complaints %}
+        <div class="complaint-item">
+            <div class="complaint-header">
+                <span class="date-text"><i class="fa-regular fa-calendar"></i> {{ c.created_at|date:"d M Y, h:i A" }}</span>
+                {% if c.status == 'Resolved' %}
+                    <span class="status-badge status-resolved"><i class="fa-solid fa-check"></i> Resolved by Admin</span>
+                {% else %}
+                    <span class="status-badge status-pending"><i class="fa-solid fa-clock"></i> Pending Review</span>
+                {% endif %}
+            </div>
+            <p style="color:#1f2937; font-size:14px; line-height:1.6;">{{ c.message }}</p>
+        </div>
+        {% empty %}
+        <p style="color:#6b7280; font-size:14px; text-align:center; padding:20px 0;">You have not submitted any complaints.</p>
+        {% endfor %}
+    </div>
+
+    <div class="back-nav">
+        <a href="{% url 'student_dashboard' %}"><i class="fa-solid fa-arrow-left"></i> Back to Student Dashboard</a>
+    </div>
+</div>
+
+</body>
+</html>

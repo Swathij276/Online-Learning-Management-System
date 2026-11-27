@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile — {{ user_data.username }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #EDE9FE, #DDD6FE, #C4B5FD);
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            animation: float 8s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .circle1 { width: 280px; height: 280px; top: -80px; left: -80px; }
+        .circle2 { width: 200px; height: 200px; bottom: -60px; right: -60px; }
+
+        .profile-card {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(108, 99, 255, 0.15);
+            text-align: center;
+            z-index: 10;
+        }
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6c63ff, #8e44ad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 32px;
+            font-weight: 700;
+            margin: 0 auto 16px auto;
+            box-shadow: 0 10px 25px rgba(108, 99, 255, 0.35);
+        }
+        .profile-card h1 { font-size: 24px; color: #1e1b4b; margin-bottom: 4px; font-weight: 700; }
+        .subtitle { color: #4b5563; font-size: 13px; margin-bottom: 25px; }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: left;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .info-item:last-child { border-bottom: none; }
+        .label { color: #6b7280; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .value { color: #1f2937; font-size: 14px; font-weight: 600; }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .btn {
+            flex: 1;
+            padding: 12px 18px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: #4f46e5; color: white; }
+        .btn-primary:hover { background: #4338ca; transform: translateY(-2px); }
+        .btn-secondary { background: white; color: #374151; border: 1px solid #d1d5db; }
+        .btn-secondary:hover { background: #f3f4f6; }
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
+    </style>
+</head>
+<body>
+
+<div class="circle circle1"></div>
+<div class="circle circle2"></div>
+
+<div class="profile-card">
+    <div class="avatar">{{ user_data.username|first|upper }}</div>
+    <h1>{{ user_data.username }}</h1>
+    <p class="subtitle">System User Record</p>
+
+    <div class="info-box">
+        <div class="info-item">
+            <span class="label"><i class="fa-solid fa-user"></i> Username</span>
+            <span class="value">{{ user_data.username }}</span>
+        </div>
+        <div class="info-item">
+            <span class="label"><i class="fa-solid fa-shield-halved"></i> Role</span>
+            <span class="value">{{ user_data.role }}</span>
+        </div>
+        <div class="info-item">
+            <span class="label"><i class="fa-solid fa-id-card"></i> User ID</span>
+            <span class="value">#{{ user_data.id }}</span>
+        </div>
+        <div class="info-item">
+            <span class="label"><i class="fa-regular fa-clock"></i> Date Joined</span>
+            <span class="value">{{ user_data.date_joined|date:"d M Y" }}</span>
+        </div>
+    </div>
+
+    <div class="button-group">
+        <a href="{% url 'edit_user' user_data.id %}" class="btn btn-primary">
+            <i class="fa-solid fa-pen-to-square"></i> Edit User
+        </a>
+        <a href="{% url 'principal_dashboard' %}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+</body>
+</html>

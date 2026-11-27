@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Courses — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #f8f9fa; color: #1e293b; min-height: 100vh; padding: 28px 20px; }
+        .container { max-width: 1120px; margin: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+        .topbar h1 { font-size: 24px; color: #1b365d; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-primary { background: #1b365d; color: #fff; }
+        .btn-accent { background: #4a8b71; color: #fff; }
+        .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
+        .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+        .filters input, .filters select { padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; }
+        .filters input { flex: 1; min-width: 220px; }
+        .section-title { font-size: 18px; font-weight: 600; margin: 24px 0 14px; color: #1b365d; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .card h3 { font-size: 17px; color: #1e293b; }
+        .meta { font-size: 13px; color: #64748b; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #ebf0f5; color: #1b365d; }
+        .progress-bg { height: 8px; background: #ebf0f5; border-radius: 6px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #4a8b71; }
+        .empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 36px; text-align: center; color: #64748b; }
+        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; background: #dcfce7; color: #166534; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h1>My Enrolled Courses</h1>
+            <p class="meta">View your enrolled courses, track syllabus progress, or enroll in available courses.</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="{% url 'course_materials' %}" class="btn btn-outline"><i class="fa-solid fa-folder-open"></i> Materials</a>
+            <a href="{% url 'student_dashboard' %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+    </div>
+
+    {% for message in messages %}
+    <div class="alert">{{ message }}</div>
+    {% endfor %}
+
+    <form method="GET" class="filters">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by course name, code, class, or teacher...">
+        <select name="semester">
+            <option value="">All Semesters</option>
+            {% for sem in semesters %}
+            <option value="{{ sem }}" {% if semester_filter == sem %}selected{% endif %}>{{ sem }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Filter</button>
+    </form>
+
+    <div class="section-title">Enrolled Courses ({{ enrolled_courses|length }})</div>
+    {% if enrolled_courses %}
+    <div class="grid">
+        {% for c in enrolled_courses %}
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span class="badge">{% if c.course_code %}{{ c.course_code }}{% else %}{{ c.class_name }}{% endif %}</span>
+                <span class="badge" style="background:#e8f3ee; color:#4a8b71;">Enrolled</span>
+            </div>
+            <h3>{{ c.course_name }}</h3>
+            <p class="meta">Faculty: {{ c.teacher.username }}{% if c.semester %} • {{ c.semester }}{% endif %}{% if c.academic_year %} ({{ c.academic_year }}){% endif %}</p>
+            {% if c.description %}<p class="meta">{{ c.description|truncatechars:100 }}</p>{% endif %}
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#475569;">
+                <span>{{ c.get_completed_topics_count }}/{{ c.get_total_topics }} topics</span>
+                <strong>{{ c.get_completion_percentage }}%</strong>
+            </div>
+            <div class="progress-bg"><div class="progress-fill" style="width:{{ c.get_completion_percentage }}%;"></div></div>
+            <div style="margin-top:6px;">
+                <a href="{% url 'course_detail' c.id %}" class="btn btn-primary" style="width:100%; justify-content:center;">Open Course</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+        <i class="fa-solid fa-book-open" style="font-size:32px; margin-bottom:10px; color:#1b365d;"></i>
+        <h3>No Enrolled Courses Yet</h3>
+        <p>You are not enrolled in any courses yet. Browse available courses below to enroll.</p>
+    </div>
+    {% endif %}
+
+    <div class="section-title">Available Courses for Enrollment ({{ available_courses|length }})</div>
+    {% if available_courses %}
+    <div class="grid">
+        {% for c in available_courses %}
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="badge">{% if c.course_code %}{{ c.course_code }}{% else %}{{ c.class_name }}{% endif %}</span>
+                <span class="meta">{{ c.class_name }}</span>
+            </div>
+            <h3>{{ c.course_name }}</h3>
+            <p class="meta">Faculty: {{ c.teacher.username }}{% if c.semester %} • {{ c.semester }}{% endif %}</p>
+            {% if c.description %}<p class="meta">{{ c.description|truncatechars:100 }}</p>{% endif %}
+            <form method="POST" action="{% url 'enroll_course' c.id %}" style="margin-top:auto;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-accent" style="width:100%; justify-content:center;">
+                    <i class="fa-solid fa-plus"></i> Enroll Now
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+        <p>No additional open courses available right now.</p>
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
+

@@ -1,0 +1,408 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Login</title>
+
+<!-- GOOGLE FONT -->
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet">
+
+<!-- FONT AWESOME -->
+
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+/* BODY */
+
+body{
+
+    min-height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    overflow:hidden;
+
+    background:
+    linear-gradient(
+        135deg,
+        #EDE9FE,
+        #DDD6FE,
+        #C4B5FD
+    );
+
+    position:relative;
+}
+
+/* BACKGROUND SHAPES */
+
+.shape{
+
+    position:absolute;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,0.18);
+
+    animation:float 8s infinite ease-in-out;
+}
+
+.shape1{
+
+    width:320px;
+    height:320px;
+
+    top:-100px;
+    left:-100px;
+}
+
+.shape2{
+
+    width:220px;
+    height:220px;
+
+    bottom:-80px;
+    right:-80px;
+}
+
+.shape3{
+
+    width:160px;
+    height:160px;
+
+    top:60%;
+    left:10%;
+}
+
+/* LOGIN CARD */
+
+.login-container{
+
+    position:relative;
+
+    width:95%;
+
+    max-width:430px;
+
+    background:rgba(255,255,255,0.2);
+
+    backdrop-filter:blur(18px);
+
+    border:1px solid rgba(255,255,255,0.3);
+
+    border-radius:30px;
+
+    padding:45px 35px;
+
+    text-align:center;
+
+    box-shadow:0 20px 50px rgba(0,0,0,0.15);
+
+    animation:fadeUp 0.8s ease;
+
+    z-index:10;
+}
+
+/* HEADER */
+
+.login-header{
+
+    margin-bottom:30px;
+}
+
+/* ICON */
+
+.login-icon{
+
+    width:95px;
+
+    height:95px;
+
+    margin:auto;
+
+    border-radius:50%;
+
+    background:
+    linear-gradient(
+        135deg,
+        #6c63ff,
+        #8e44ad
+    );
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    color:white;
+
+    font-size:38px;
+
+    margin-bottom:22px;
+
+    box-shadow:0 10px 25px rgba(108,99,255,0.35);
+}
+
+.login-header h2{
+
+    font-size:34px;
+
+    color:#222;
+
+    margin-bottom:10px;
+}
+
+.login-header p{
+
+    color:#555;
+
+    font-size:15px;
+}
+
+/* FORM */
+
+form{
+
+    margin-top:20px;
+}
+
+/* DJANGO FORM */
+
+form p{
+
+    margin-bottom:20px;
+
+    text-align:left;
+}
+
+/* LABEL */
+
+form label{
+
+    display:block;
+
+    margin-bottom:8px;
+
+    color:#333;
+
+    font-weight:500;
+}
+
+/* INPUT */
+
+form input{
+
+    width:100%;
+
+    padding:15px 18px;
+
+    border:none;
+
+    border-radius:18px;
+
+    background:rgba(255,255,255,0.75);
+
+    outline:none;
+
+    font-size:15px;
+
+    transition:0.3s;
+}
+
+form input:focus{
+
+    transform:scale(1.02);
+
+    box-shadow:0 0 12px rgba(108,99,255,0.3);
+}
+
+/* BUTTON */
+
+.login-btn{
+
+    width:100%;
+
+    padding:16px;
+
+    border:none;
+
+    border-radius:20px;
+
+    background:
+    linear-gradient(
+        135deg,
+        #6c63ff,
+        #8e44ad
+    );
+
+    color:white;
+
+    font-size:17px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:0.3s;
+
+    margin-top:10px;
+}
+
+.login-btn:hover{
+
+    transform:translateY(-4px);
+
+    box-shadow:0 12px 25px rgba(108,99,255,0.35);
+}
+
+/* FOOTER */
+
+.footer{
+
+    margin-top:25px;
+
+    color:#555;
+
+    font-size:14px;
+}
+
+/* ANIMATIONS */
+
+@keyframes fadeUp{
+
+    from{
+        opacity:0;
+        transform:translateY(40px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+@keyframes float{
+
+    0%{
+        transform:translateY(0px);
+    }
+
+    50%{
+        transform:translateY(20px);
+    }
+
+    100%{
+        transform:translateY(0px);
+    }
+}
+
+/* MOBILE */
+
+@media(max-width:600px){
+
+    .login-container{
+
+        padding:35px 25px;
+    }
+
+    .login-header h2{
+
+        font-size:28px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- BACKGROUND -->
+
+<div class="shape shape1"></div>
+<div class="shape shape2"></div>
+<div class="shape shape3"></div>
+
+<!-- LOGIN CARD -->
+
+<div class="login-container">
+
+    <!-- HEADER -->
+
+    <div class="login-header">
+
+        <div class="login-icon">
+
+            <i class="fa-solid fa-lock"></i>
+
+        </div>
+
+        <h2>
+
+            🔐 Login Portal
+
+        </h2>
+
+        <p>
+
+            Sign in to continue to the dashboard
+
+        </p>
+
+    </div>
+
+    <!-- FORM -->
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button
+            type="submit"
+            class="login-btn"
+        >
+
+            <i class="fa-solid fa-arrow-right-to-bracket"></i>
+
+            Login
+
+        </button>
+
+    </form>
+
+    <!-- FOOTER -->
+
+    <div class="footer">
+
+        Syllabus Tracker Management System
+
+    </div>
+
+</div>
+
+</body>
+</html>

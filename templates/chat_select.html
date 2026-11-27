@@ -1,0 +1,214 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Conversation — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 50%, #C4B5FD 100%);
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            animation: float 8s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .circle1 { width: 280px; height: 280px; top: -70px; left: -70px; }
+        .circle2 { width: 200px; height: 200px; bottom: -50px; right: -50px; }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            position: relative;
+            z-index: 10;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .page-title h2 { font-size: 32px; color: #1e1b4b; font-weight: 700; }
+        .page-title p { color: #4b5563; font-size: 14px; }
+
+        .search-box { position: relative; }
+        .search-box input {
+            width: 280px;
+            padding: 12px 18px 12px 42px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            outline: none;
+            background: rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s;
+        }
+        .search-box input:focus { width: 320px; background: white; border-color: #6c63ff; }
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c63ff;
+        }
+
+        .user-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 22px;
+        }
+        .user-card {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 24px;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+        }
+        .user-card:hover {
+            transform: translateY(-6px);
+            background: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 15px 35px rgba(108, 99, 255, 0.18);
+        }
+        .avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #6c63ff, #8e44ad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 22px;
+            font-weight: 600;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(108, 99, 255, 0.25);
+        }
+        .user-info { flex: 1; }
+        .user-info h3 { font-size: 16px; color: #1e1b4b; font-weight: 600; margin-bottom: 4px; }
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .role-Teacher { background: rgba(52, 152, 219, 0.15); color: #2980b9; }
+        .role-Student { background: rgba(46, 204, 113, 0.15); color: #27ae60; }
+        .role-Principal, .role-Admin { background: rgba(108, 99, 255, 0.15); color: #584df7; }
+
+        .chat-arrow {
+            color: #6c63ff;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+        .user-card:hover .chat-arrow { transform: translateX(4px); }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 14px;
+            text-decoration: none;
+            color: #4f46e5;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .back-btn:hover { background: #4f46e5; color: white; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(12px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="circle circle1"></div>
+<div class="circle circle2"></div>
+
+<div class="container">
+    <div class="topbar">
+        <div class="page-title">
+            <h2>💬 Messages & Conversations</h2>
+            <p>Select a faculty member or student to start chatting</p>
+        </div>
+
+        <div style="display:flex; gap:14px; align-items:center;">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="userSearch" placeholder="Search contacts..." onkeyup="filterUsers()">
+            </div>
+            {% if request.user.is_principal_role %}
+            <a href="{% url 'principal_dashboard' %}" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+            {% elif request.user.is_teacher_role %}
+            <a href="{% url 'teacher_dashboard' %}" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+            {% else %}
+            <a href="{% url 'student_dashboard' %}" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="user-grid" id="userGrid">
+        {% for item in contacts %}
+        <a href="{% url 'chat_room' item.user.id %}" class="user-card" data-name="{{ item.user.username|lower }}">
+            <div class="avatar">{{ item.user.username|first|upper }}</div>
+            <div class="user-info">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <h3>{{ item.user.username }}</h3>
+                    {% if item.unread_count > 0 %}
+                    <span class="role-badge" style="background:#ef4444; color:white;">{{ item.unread_count }} new</span>
+                    {% endif %}
+                </div>
+                <span class="role-badge role-{{ item.effective_role }}">{{ item.effective_role }}</span>
+                {% if item.last_message %}
+                <p style="font-size:12px; color:#6b7280; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;">{{ item.last_message.message }}</p>
+                {% endif %}
+            </div>
+            <i class="fa-solid fa-chevron-right chat-arrow"></i>
+        </a>
+        {% empty %}
+        <div style="grid-column: 1 / -1; text-align:center; padding: 50px; background:rgba(255,255,255,0.4); border-radius:24px;">
+            <i class="fa-solid fa-user-group" style="font-size:36px; color:#6c63ff; margin-bottom:12px;"></i>
+            <h3>No Contacts Found</h3>
+            <p style="color:#6b7280;">There are currently no other users available to chat with.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+function filterUsers() {
+    const query = document.getElementById('userSearch').value.toLowerCase();
+    const cards = document.querySelectorAll('#userGrid .user-card');
+    cards.forEach(card => {
+        const name = card.getAttribute('data-name') || '';
+        card.style.display = name.includes(query) ? 'flex' : 'none';
+    });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Materials — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #f8f9fa; color: #1e293b; min-height: 100vh; padding: 28px 20px; }
+        .container { max-width: 1060px; margin: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-primary { background: #1b365d; color: #fff; }
+        .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .meta { font-size: 13px; color: #64748b; }
+        .empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 40px; text-align: center; color: #64748b; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h1 style="font-size:24px; color:#1b365d;">Course Materials</h1>
+            <p class="meta">Download lecture notes, presentations, and study documents.</p>
+        </div>
+        <a href="{% url 'home' %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+
+    <form method="GET" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+        <select name="course_id" style="padding:10px 14px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; min-width:240px;">
+            <option value="">All Accessible Courses</option>
+            {% for c in courses %}
+            <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.course_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+
+    {% for item in materials %}
+    <div class="card">
+        <div>
+            <strong>{{ item.topic.topic_name }}</strong>
+            <div class="meta">{{ item.topic.unit.course.course_name }} • {{ item.date }} • Uploaded by {{ item.teacher.username }}</div>
+            {% if item.notes %}<p class="meta" style="margin-top:4px;">{{ item.notes }}</p>{% endif %}
+        </div>
+        <a href="{{ item.attachment.url }}" target="_blank" class="btn btn-outline"><i class="fa-solid fa-download"></i> Download</a>
+    </div>
+    {% empty %}
+    <div class="empty">
+        <i class="fa-solid fa-folder-open" style="font-size:32px; margin-bottom:10px; color:#1b365d;"></i>
+        <h3>No Course Materials Yet</h3>
+        <p>Study materials uploaded by faculty will appear here.</p>
+    </div>
+    {% endfor %}
+</div>
+</body>
+</html>
+

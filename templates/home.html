@@ -1,0 +1,301 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Syllabus Tracker — Academic Progress & Management Platform</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 50%, #C4B5FD 100%);
+            position: relative;
+            padding: 30px 15px;
+            overflow-x: hidden;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            animation: float 8s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .circle1 { width: 340px; height: 340px; top: -100px; left: -100px; }
+        .circle2 { width: 240px; height: 240px; bottom: -80px; right: -80px; }
+        .circle3 { width: 180px; height: 180px; top: 60%; left: 8%; }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 1140px;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 35px;
+            padding: 50px 40px;
+            box-shadow: 0 25px 60px rgba(108, 99, 255, 0.15);
+            animation: fadeUp 0.8s ease;
+            z-index: 10;
+        }
+
+        .messages-container {
+            margin-bottom: 25px;
+        }
+        .alert {
+            padding: 14px 20px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            animation: fadeUp 0.4s ease;
+        }
+        .alert-success { background: rgba(46, 204, 113, 0.2); color: #1e824c; border: 1px solid rgba(46, 204, 113, 0.4); }
+        .alert-error, .alert-danger { background: rgba(231, 76, 60, 0.2); color: #c0392b; border: 1px solid rgba(231, 76, 60, 0.4); }
+        .alert-warning { background: rgba(241, 196, 15, 0.25); color: #b78103; border: 1px solid rgba(241, 196, 15, 0.4); }
+        .alert-info { background: rgba(52, 152, 219, 0.2); color: #2980b9; border: 1px solid rgba(52, 152, 219, 0.4); }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 45px;
+        }
+        .hero .badge {
+            display: inline-block;
+            background: rgba(108, 99, 255, 0.15);
+            color: #584df7;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border: 1px solid rgba(108, 99, 255, 0.3);
+        }
+        .hero h1 {
+            font-size: 48px;
+            color: #1e1b4b;
+            margin-bottom: 15px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .hero h1 span {
+            background: linear-gradient(135deg, #6c63ff 0%, #8e44ad 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            color: #4b5563;
+            font-size: 17px;
+            max-width: 680px;
+            margin: auto;
+            line-height: 1.7;
+        }
+
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 28px;
+        }
+        .role-card {
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(15px);
+            border-radius: 28px;
+            padding: 35px 28px;
+            text-align: center;
+            transition: all 0.35s ease;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .role-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 45px rgba(108, 99, 255, 0.18);
+            background: rgba(255, 255, 255, 0.6);
+        }
+        .icon {
+            width: 84px;
+            height: 84px;
+            margin: 0 auto 22px auto;
+            border-radius: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 34px;
+            color: white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+            transition: transform 0.3s ease;
+        }
+        .role-card:hover .icon {
+            transform: scale(1.08);
+        }
+        .teacher .icon { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .student .icon { background: linear-gradient(135deg, #10b981, #059669); }
+        .admin .icon { background: linear-gradient(135deg, #6c63ff, #8e44ad); }
+
+        .role-card h2 {
+            font-size: 24px;
+            color: #1e1b4b;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        .role-card p {
+            color: #4b5563;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            flex-grow: 1;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 16px;
+            text-decoration: none;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .teacher .btn { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .student .btn { background: linear-gradient(135deg, #10b981, #059669); }
+        .admin .btn { background: linear-gradient(135deg, #6c63ff, #8e44ad); }
+        .btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+        }
+
+        .features {
+            margin-top: 45px;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #374151;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .feature i {
+            color: #6c63ff;
+            font-size: 18px;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(15px); }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 30px 20px; }
+            .hero h1 { font-size: 32px; }
+            .hero p { font-size: 15px; }
+            .features { gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="circle circle1"></div>
+<div class="circle circle2"></div>
+<div class="circle circle3"></div>
+
+<div class="container">
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fa-solid fa-circle-info"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="hero">
+        <div class="badge">✨ Academic Syllabus Tracking System</div>
+        <h1>📚 <span>Syllabus Tracker</span></h1>
+        <p>
+            An advanced platform for real-time syllabus tracking, lecture logs,
+            student-teacher communication, grievance handling, and performance reports.
+        </p>
+    </div>
+
+    <div class="role-grid">
+        <!-- TEACHER -->
+        <div class="role-card teacher">
+            <div>
+                <div class="icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+                <h2>Teacher Portal</h2>
+                <p>Track syllabus coverage, record daily lecture progress, upload lecture notes, and interact with students.</p>
+            </div>
+            <a href="{% url 'teacher_login' %}" class="btn">
+                <i class="fa-solid fa-arrow-right-to-bracket"></i> Login as Teacher
+            </a>
+        </div>
+
+        <!-- STUDENT -->
+        <div class="role-card student">
+            <div>
+                <div class="icon"><i class="fa-solid fa-user-graduate"></i></div>
+                <h2>Student Portal</h2>
+                <p>View subject-wise syllabus progress, download study materials, chat with instructors, and submit grievances.</p>
+            </div>
+            <a href="{% url 'student_login' %}" class="btn">
+                <i class="fa-solid fa-arrow-right-to-bracket"></i> Login as Student
+            </a>
+        </div>
+
+        <!-- ADMIN -->
+        <div class="role-card admin">
+            <div>
+                <div class="icon"><i class="fa-solid fa-user-shield"></i></div>
+                <h2>Principal Admin</h2>
+                <p>Institutional oversight of syllabus completion, teacher and student directory, and resolution of grievances.</p>
+            </div>
+            <a href="{% url 'admin_login' %}" class="btn">
+                <i class="fa-solid fa-lock"></i> Admin Login
+            </a>
+        </div>
+    </div>
+
+    <div class="features">
+        <div class="feature"><i class="fa-solid fa-chart-pie"></i> Real-Time Progress Analytics</div>
+        <div class="feature"><i class="fa-solid fa-comments"></i> Real-Time Chat System</div>
+        <div class="feature"><i class="fa-solid fa-file-pdf"></i> Instant PDF & CSV Reports</div>
+        <div class="feature"><i class="fa-solid fa-shield-halved"></i> Role-Based Access Control</div>
+    </div>
+</div>
+
+</body>
+</html>

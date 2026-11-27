@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Assigned Courses — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #f8f9fa; color: #1e293b; min-height: 100vh; padding: 28px 20px; }
+        .container { max-width: 1120px; margin: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+        .topbar h1 { font-size: 24px; color: #1b365d; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-primary { background: #1b365d; color: #fff; }
+        .btn-accent { background: #4a8b71; color: #fff; }
+        .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
+        .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+        .filters input, .filters select { padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; }
+        .filters input { flex: 1; min-width: 220px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .card h3 { font-size: 17px; color: #1e293b; }
+        .meta { font-size: 13px; color: #64748b; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #ebf0f5; color: #1b365d; }
+        .progress-bg { height: 8px; background: #ebf0f5; border-radius: 6px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #4a8b71; }
+        .empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 40px; text-align: center; color: #64748b; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h1>My Assigned Courses</h1>
+            <p class="meta">Manage syllabus units, topics, enrolled students, and lecture materials for your courses.</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="{% url 'add_progress' %}" class="btn btn-accent"><i class="fa-solid fa-plus"></i> Log Lecture</a>
+            <a href="{% url 'teacher_dashboard' %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+    </div>
+
+    <form method="GET" class="filters">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by course name, code, class, or semester...">
+        <select name="status">
+            <option value="">All Status</option>
+            <option value="ontrack" {% if status_filter == 'ontrack' %}selected{% endif %}>On Track (50%+)</option>
+            <option value="behind" {% if status_filter == 'behind' %}selected{% endif %}>Behind Schedule (&lt;50%)</option>
+        </select>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Filter</button>
+    </form>
+
+    {% if course_cards %}
+    <div class="grid">
+        {% for item in course_cards %}
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="badge">{% if item.course.course_code %}{{ item.course.course_code }}{% else %}{{ item.course.class_name }}{% endif %}</span>
+                {% if item.behind %}
+                <span class="badge" style="background:#fef3c7; color:#b45309;">Behind</span>
+                {% else %}
+                <span class="badge" style="background:#e8f3ee; color:#4a8b71;">On Track</span>
+                {% endif %}
+            </div>
+            <h3>{{ item.course.course_name }}</h3>
+            <p class="meta">{{ item.course.class_name }}{% if item.course.semester %} • {{ item.course.semester }}{% endif %} • {{ item.enrolled_count }} students</p>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#475569;">
+                <span>{{ item.completed_topics }}/{{ item.total_topics }} topics</span>
+                <strong>{{ item.completion }}%</strong>
+            </div>
+            <div class="progress-bg"><div class="progress-fill" style="width:{{ item.completion }}%;"></div></div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+                <a href="{% url 'course_detail' item.course.id %}" class="btn btn-primary" style="flex:1; justify-content:center;">Manage Course</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+        <i class="fa-solid fa-chalkboard" style="font-size:34px; margin-bottom:10px; color:#1b365d;"></i>
+        <h3>No Assigned Courses</h3>
+        <p>You do not have any courses assigned yet. Contact the Principal to assign courses to your account.</p>
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
+

@@ -1,0 +1,202 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Principal Admin Login — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #E5D4FF, #D0A2F7, #B799FF);
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            animation: float 8s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .circle1 { width: 300px; height: 300px; top: -80px; left: -80px; }
+        .circle2 { width: 220px; height: 220px; bottom: -60px; right: -60px; }
+
+        .login-box {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            padding: 45px 35px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(108, 99, 255, 0.2);
+            animation: fadeUp 0.7s ease;
+            z-index: 10;
+        }
+        .login-header { text-align: center; margin-bottom: 28px; }
+        .icon-top {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #6c63ff, #8e44ad);
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 30px;
+            margin: 0 auto 16px auto;
+            box-shadow: 0 10px 20px rgba(108, 99, 255, 0.35);
+        }
+        .login-header h2 { font-size: 26px; color: #1e1b4b; margin-bottom: 6px; font-weight: 700; }
+        .login-header p { color: #334155; font-size: 14px; }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .alert-danger, .error { background: rgba(231, 76, 60, 0.2); color: #c0392b; border: 1px solid rgba(231, 76, 60, 0.4); }
+        .alert-success { background: rgba(46, 204, 113, 0.2); color: #1e824c; border: 1px solid rgba(46, 204, 113, 0.4); }
+
+        .input-group { position: relative; margin-bottom: 20px; }
+        .input-group input {
+            width: 100%;
+            padding: 15px 18px 15px 48px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.85);
+            outline: none;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            color: #0f172a;
+        }
+        .input-group input:focus {
+            border-color: #6c63ff;
+            background: #ffffff;
+            box-shadow: 0 0 15px rgba(108, 99, 255, 0.25);
+        }
+        .input-group i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c63ff;
+            font-size: 16px;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #6c63ff, #8e44ad);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(108, 99, 255, 0.35);
+        }
+        .extra-links {
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: center;
+        }
+        .extra-links a {
+            color: #4f46e5;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .extra-links a:hover { text-decoration: underline; }
+        .back-home { margin-top: 15px; text-align: center; }
+        .back-home a { color: #64748b; text-decoration: none; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+        .back-home a:hover { color: #0f172a; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(12px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="circle circle1"></div>
+<div class="circle circle2"></div>
+
+<div class="login-box">
+    <div class="login-header">
+        <div class="icon-top"><i class="fa-solid fa-crown"></i></div>
+        <h2>Principal Portal</h2>
+        <p>Administrative authentication & system control</p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fa-solid fa-circle-info"></i> {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger error">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="input-group">
+            <i class="fa-solid fa-user-shield"></i>
+            <input type="text" name="username" placeholder="Principal Username" required autocomplete="username">
+        </div>
+        <div class="input-group">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" name="password" placeholder="Password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="login-btn">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i> Login as Principal
+        </button>
+    </form>
+
+    <div class="extra-links">
+        <a href="{% url 'teacher_login' %}"><i class="fa-solid fa-chalkboard-user"></i> Teacher Login</a>
+        <a href="{% url 'student_login' %}"><i class="fa-solid fa-user-graduate"></i> Student Login</a>
+    </div>
+
+    <div class="back-home">
+        <a href="{% url 'home' %}"><i class="fa-solid fa-arrow-left"></i> Back to Homepage</a>
+    </div>
+</div>
+
+</body>
+</html>

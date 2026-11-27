@@ -1,0 +1,635 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Chat Room</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet">
+
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+/* BODY */
+
+body{
+
+    height:100vh;
+
+    background:
+    linear-gradient(
+        135deg,
+        #EDE9FE,
+        #DDD6FE,
+        #C4B5FD
+    );
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    overflow:hidden;
+}
+
+/* BACKGROUND CIRCLES */
+
+.circle{
+
+    position:absolute;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,0.18);
+
+    animation:float 8s infinite ease-in-out;
+}
+
+.circle1{
+
+    width:260px;
+    height:260px;
+
+    top:-80px;
+    left:-80px;
+}
+
+.circle2{
+
+    width:180px;
+    height:180px;
+
+    bottom:-50px;
+    right:-50px;
+}
+
+/* MAIN CONTAINER */
+
+.main{
+
+    width:95%;
+
+    max-width:900px;
+
+    height:92vh;
+
+    background:rgba(255,255,255,0.2);
+
+    backdrop-filter:blur(20px);
+
+    border:1px solid rgba(255,255,255,0.3);
+
+    border-radius:30px;
+
+    overflow:hidden;
+
+    display:flex;
+
+    flex-direction:column;
+
+    box-shadow:0 15px 40px rgba(0,0,0,0.15);
+
+    animation:fadeUp 0.7s ease;
+
+    position:relative;
+
+    z-index:10;
+}
+
+/* HEADER */
+
+.chat-header{
+
+    padding:20px 25px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    background:rgba(255,255,255,0.18);
+
+    border-bottom:1px solid rgba(255,255,255,0.25);
+}
+
+/* USER */
+
+.user-info{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:15px;
+}
+
+/* AVATAR */
+
+.avatar{
+
+    width:60px;
+
+    height:60px;
+
+    border-radius:50%;
+
+    background:
+    linear-gradient(
+        135deg,
+        #6c63ff,
+        #8e44ad
+    );
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    color:white;
+
+    font-size:24px;
+
+    font-weight:600;
+}
+
+/* USER TEXT */
+
+.user-text h2{
+
+    font-size:24px;
+
+    color:#222;
+}
+
+.user-text p{
+
+    color:#555;
+
+    font-size:14px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:8px;
+}
+
+.online-dot{
+
+    width:10px;
+
+    height:10px;
+
+    border-radius:50%;
+
+    background:#2ecc71;
+
+    animation:pulse 1.5s infinite;
+}
+
+/* CHAT AREA */
+
+.card{
+
+    flex:1;
+
+    padding:25px;
+
+    overflow-y:auto;
+
+    scroll-behavior:smooth;
+}
+
+/* MESSAGE ROW */
+
+.msg{
+
+    margin:15px 0;
+
+    display:flex;
+}
+
+/* LEFT RIGHT */
+
+.msg.left{
+
+    justify-content:flex-start;
+}
+
+.msg.right{
+
+    justify-content:flex-end;
+}
+
+/* BUBBLE */
+
+.bubble{
+
+    padding:14px 18px;
+
+    border-radius:22px;
+
+    max-width:70%;
+
+    animation:pop 0.25s ease;
+
+    position:relative;
+}
+
+/* MY MESSAGE */
+
+.bubble.me{
+
+    background:
+    linear-gradient(
+        135deg,
+        #6c63ff,
+        #8e44ad
+    );
+
+    color:white;
+
+    border-bottom-right-radius:8px;
+}
+
+/* OTHER */
+
+.bubble.other{
+
+    background:white;
+
+    color:#333;
+
+    border-bottom-left-radius:8px;
+
+    box-shadow:0 4px 15px rgba(0,0,0,0.08);
+}
+
+/* NAME */
+
+.bubble b{
+
+    display:block;
+
+    margin-bottom:5px;
+}
+
+/* MESSAGE */
+
+.message-text{
+
+    line-height:1.5;
+
+    word-wrap:break-word;
+}
+
+/* TIME */
+
+.time{
+
+    margin-top:8px;
+
+    font-size:11px;
+
+    opacity:0.7;
+
+    text-align:right;
+}
+
+/* FORM */
+
+form{
+
+    padding:20px;
+
+    background:rgba(255,255,255,0.15);
+
+    border-top:1px solid rgba(255,255,255,0.2);
+
+    display:flex;
+
+    align-items:center;
+
+    gap:15px;
+}
+
+/* INPUT */
+
+form input{
+
+    flex:1;
+
+    padding:16px 20px;
+
+    border:none;
+
+    border-radius:20px;
+
+    outline:none;
+
+    font-size:15px;
+
+    background:white;
+
+    transition:0.3s;
+}
+
+form input:focus{
+
+    box-shadow:0 0 10px rgba(108,99,255,0.3);
+}
+
+/* BUTTON */
+
+form button{
+
+    width:60px;
+
+    height:60px;
+
+    border:none;
+
+    border-radius:50%;
+
+    background:
+    linear-gradient(
+        135deg,
+        #6c63ff,
+        #8e44ad
+    );
+
+    color:white;
+
+    font-size:20px;
+
+    cursor:pointer;
+
+    transition:0.3s;
+}
+
+form button:hover{
+
+    transform:scale(1.08);
+
+    box-shadow:0 10px 25px rgba(108,99,255,0.35);
+}
+
+/* SCROLLBAR */
+
+.card::-webkit-scrollbar{
+
+    width:6px;
+}
+
+.card::-webkit-scrollbar-thumb{
+
+    background:#b8a9ff;
+
+    border-radius:10px;
+}
+
+/* ANIMATIONS */
+
+@keyframes fadeUp{
+
+    from{
+        opacity:0;
+        transform:translateY(40px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+@keyframes pop{
+
+    from{
+        opacity:0;
+        transform:scale(0.9);
+    }
+
+    to{
+        opacity:1;
+        transform:scale(1);
+    }
+}
+
+@keyframes float{
+
+    0%{
+        transform:translateY(0px);
+    }
+
+    50%{
+        transform:translateY(20px);
+    }
+
+    100%{
+        transform:translateY(0px);
+    }
+}
+
+@keyframes pulse{
+
+    0%{
+        transform:scale(1);
+        opacity:1;
+    }
+
+    50%{
+        transform:scale(1.5);
+        opacity:0.5;
+    }
+
+    100%{
+        transform:scale(1);
+        opacity:1;
+    }
+}
+
+/* MOBILE */
+
+@media(max-width:768px){
+
+    .main{
+
+        width:100%;
+
+        height:100vh;
+
+        border-radius:0;
+    }
+
+    .bubble{
+
+        max-width:85%;
+    }
+
+    .chat-header{
+
+        padding:15px;
+    }
+
+    form{
+
+        padding:15px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- BACKGROUND -->
+
+<div class="circle circle1"></div>
+<div class="circle circle2"></div>
+
+<!-- MAIN -->
+
+<div class="main">
+
+    <!-- HEADER -->
+
+    <div class="chat-header">
+
+        <div class="user-info">
+
+            <div class="avatar">
+
+                {{ receiver.username|first|upper }}
+
+            </div>
+
+            <div class="user-text">
+
+                <h2>
+
+                    {{ receiver.username }}
+
+                </h2>
+
+                <p>
+
+                    <span class="online-dot"></span>
+
+                    Online
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <i class="fa-solid fa-ellipsis-vertical"></i>
+
+    </div>
+
+    <!-- CHAT BOX -->
+
+    <div class="card"
+         id="chat-box">
+
+        {% for msg in messages %}
+
+        <div class="msg {% if msg.sender.id == request.user.id %}right{% else %}left{% endif %}">
+
+            <div class="bubble {% if msg.sender.id == request.user.id %}me{% else %}other{% endif %}">
+
+                {% if msg.sender.id != request.user.id %}
+
+                    <b>
+
+                        {{ msg.sender.username }}
+
+                    </b>
+
+                {% endif %}
+
+                <div class="message-text">
+
+                    {{ msg.message }}
+
+                </div>
+
+                <div class="time">
+
+                    {{ msg.timestamp|date:"h:i A" }}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- INPUT -->
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <input
+            type="text"
+            name="message"
+            placeholder="Type your message..."
+            autocomplete="off"
+            required
+        >
+
+        <button type="submit">
+
+            <i class="fa-solid fa-paper-plane"></i>
+
+        </button>
+
+    </form>
+
+</div>
+
+<!-- AUTO SCROLL -->
+
+<script>
+
+const chatBox = document.getElementById(
+    "chat-box"
+);
+
+chatBox.scrollTop = chatBox.scrollHeight;
+
+/* AUTO FOCUS */
+
+document.querySelector(
+    "form input"
+).focus();
+
+</script>
+
+</body>
+</html>
