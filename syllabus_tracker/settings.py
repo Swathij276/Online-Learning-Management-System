@@ -4,7 +4,8 @@ Django settings for syllabus_tracker project.
 
 from pathlib import Path
 import os
-from urllib.parse import urlparse
+import sys
+from urllib.parse import unquote, urlparse
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -12,13 +13,22 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
+IS_RAILWAY = bool(
+    os.getenv('RAILWAY_ENVIRONMENT')
+    or os.getenv('RAILWAY_PROJECT_ID')
+    or os.getenv('RAILWAY_PUBLIC_DOMAIN')
+)
+
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
+# On Railway, default DEBUG to False unless explicitly enabled.
+DEBUG = os.getenv('DEBUG', 'False' if IS_RAILWAY else 'True').lower() in ('true', '1', 'yes')
+
+_IS_COLLECTSTATIC = len(sys.argv) > 1 and sys.argv[1] == 'collectstatic'
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', '')
+SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
 if not SECRET_KEY:
-    if DEBUG:
+    if DEBUG or _IS_COLLECTSTATIC:
         SECRET_KEY = 'django-dev-only-insecure-key-change-in-production'
     else:
         raise ImproperlyConfigured('SECRET_KEY environment variable must be set in production.')
@@ -29,15 +39,22 @@ ALLOWED_HOSTS = [
         '127.0.0.1,localhost,10.0.2.2,.up.railway.app,.onrender.com'
     ).split(',') if h.strip()
 ]
+_railway_domain = os.getenv('RAILWAY_PUBLIC_DOMAIN', '').strip()
+if _railway_domain and _railway_domain not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_railway_domain)
 if DEBUG and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('*')
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip() for origin in os.getenv(
         'CSRF_TRUSTED_ORIGINS',
-        'https://*.up.railway.app,https://syllabus-tracker-l115.onrender.com,http://127.0.0.1,http://localhost'
+        'https://web-production-afb628a3.up.railway.app,https://*.up.railway.app,https://syllabus-tracker-l115.onrender.com,http://127.0.0.1,http://localhost'
     ).split(',') if origin.strip()
 ]
+if _railway_domain:
+    _railway_origin = f'https://{_railway_domain}'
+    if _railway_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_railway_origin)
 
 # Application definition
 INSTALLED_APPS = [
@@ -87,22 +104,71 @@ TEMPLATES = [
 WSGI_APPLICATION = 'syllabus_tracker.wsgi.application'
 
 # Database
-# Uses PostgreSQL when DATABASE_URL is configured; preserves SQLite for local development.
-DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+# Uses PostgreSQL when DATABASE_URL (or PG* vars) is configured.
+# Never silently falls back to SQLite in production (not DEBUG or IS_RAILWAY).
+DATABASE_URL = (
+    os.getenv('DATABASE_URL', '').strip()
+    or os.getenv('DATABASE_PRIVATE_URL', '').strip()
+    or os.getenv('POSTGRES_URL', '').strip()
+)
+_PGHOST = os.getenv('PGHOST', '').strip()
+_PGDATABASE = os.getenv('PGDATABASE', '').strip()
+_PGUSER = os.getenv('PGUSER', '').strip()
+_PGPASSWORD = os.getenv('PGPASSWORD', '').strip()
+_PGPORT = os.getenv('PGPORT', '5432').strip() or '5432'
+
 if DATABASE_URL:
     _parsed = urlparse(DATABASE_URL)
+    if _parsed.scheme not in ('postgres', 'postgresql', 'pgsql'):
+        raise ImproperlyConfigured(
+            f"Unsupported DATABASE_URL scheme '{_parsed.scheme}'. Expected postgresql:// or postgres://."
+        )
+    _pg_host = _parsed.hostname or 'localhost'
+    _pg_sslmode = os.getenv('PGSSLMODE', '').strip() or (
+        'disable' if _pg_host.endswith('.railway.internal') else 'prefer'
+    )
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': _parsed.path.lstrip('/'),
-            'USER': _parsed.username or '',
-            'PASSWORD': _parsed.password or '',
-            'HOST': _parsed.hostname or 'localhost',
+            'NAME': unquote(_parsed.path.lstrip('/')),
+            'USER': unquote(_parsed.username or ''),
+            'PASSWORD': unquote(_parsed.password or ''),
+            'HOST': _pg_host,
             'PORT': str(_parsed.port or 5432),
             'CONN_MAX_AGE': 600,
-            'OPTIONS': {} if DEBUG else {'sslmode': 'require'},
+            'CONN_HEALTH_CHECKS': True,
+            'OPTIONS': {
+                'connect_timeout': 10,
+                'sslmode': _pg_sslmode,
+            },
         }
     }
+elif _PGHOST and _PGDATABASE and _PGUSER:
+    _pg_sslmode = os.getenv('PGSSLMODE', '').strip() or (
+        'disable' if _PGHOST.endswith('.railway.internal') else 'prefer'
+    )
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': _PGDATABASE,
+            'USER': _PGUSER,
+            'PASSWORD': _PGPASSWORD,
+            'HOST': _PGHOST,
+            'PORT': _PGPORT,
+            'CONN_MAX_AGE': 600,
+            'CONN_HEALTH_CHECKS': True,
+            'OPTIONS': {
+                'connect_timeout': 10,
+                'sslmode': _pg_sslmode,
+            },
+        }
+    }
+elif (not DEBUG or IS_RAILWAY) and not _IS_COLLECTSTATIC:
+    raise ImproperlyConfigured(
+        'PostgreSQL configuration is missing in production. '
+        'Set DATABASE_URL (e.g. ${{Postgres.DATABASE_URL}}) on the Railway web service; '
+        'SQLite fallback is disabled in production.'
+    )
 else:
     DATABASES = {
         'default': {
