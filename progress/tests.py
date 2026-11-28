@@ -245,7 +245,7 @@ class ProgressAppTests(TestCase):
         )
         self.assertEqual(doc_res.status_code, 200)
         doc_data = doc_res.json()
-        self.assertEqual(doc_data['message']['attachment_name'], 'os_notes.txt')
+        self.assertEqual(doc_data['message']['metadata']['source_document'], 'os_notes.txt')
         self.assertIn('Deadlock', doc_data['answer'])
 
         # 8. History listing & user isolation
