@@ -155,3 +155,133 @@ class CoursesAppTests(TestCase):
         detail = self.client.get(reverse('course_detail', args=[new_course.id]))
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, 'Hypervisors')
+
+    def test_faculty_upload_delete_and_student_download_resource(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import CourseResource
+
+        # Teacher uploads a PDF resource
+        self.client.login(username='prof_smith', password='Password123!')
+        pdf = SimpleUploadedFile('syllabus_notes.pdf', b'%PDF-1.4 sample content', content_type='application/pdf')
+        up_res = self.client.post(reverse('upload_resource', args=[self.course.id]), {
+            'title': 'Module 1 PDF',
+            'description': 'Lecture slides',
+            'unit_id': self.unit1.id,
+            'file': pdf,
+        })
+        self.assertEqual(up_res.status_code, 302)
+        resource = CourseResource.objects.get(title='Module 1 PDF')
+
+        # Enrolled student can download PDF
+        self.client.login(username='alice_student', password='Password123!')
+        dl = self.client.get(reverse('download_resource', args=[resource.id]))
+        self.assertEqual(dl.status_code, 200)
+        self.assertIn('attachment;', dl['Content-Disposition'])
+        dl.close()
+
+        # Student cannot delete resource
+        del_denied = self.client.post(reverse('delete_resource', args=[resource.id]))
+        self.assertEqual(del_denied.status_code, 302)
+        self.assertTrue(CourseResource.objects.filter(id=resource.id).exists())
+
+        # Faculty can delete resource
+        self.client.login(username='prof_smith', password='Password123!')
+        del_ok = self.client.post(reverse('delete_resource', args=[resource.id]))
+        self.assertEqual(del_ok.status_code, 302)
+        self.assertFalse(CourseResource.objects.filter(id=resource.id).exists())
+
+    def test_course_videos_and_quiz_results_workflow(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import CourseQuiz, CourseVideo, QuizResult
+
+        self.client.login(username='prof_smith', password='Password123!')
+
+        # 1. Faculty uploads video URL & deletes
+        vid_res = self.client.post(reverse('upload_video', args=[self.course.id]), {
+            'title': 'Intro to Linked Lists',
+            'video_url': 'https://example.com/video-1',
+        })
+        self.assertEqual(vid_res.status_code, 302)
+        video = CourseVideo.objects.get(title='Intro to Linked Lists')
+
+        # 2. Faculty creates a quiz and uploads result (individual + CSV)
+        quiz_res = self.client.post(reverse('create_quiz', args=[self.course.id]), {
+            'title': 'Unit 1 Quiz',
+            'quiz_date': str(date.today()),
+            'max_marks': '50',
+        })
+        self.assertEqual(quiz_res.status_code, 302)
+        quiz = CourseQuiz.objects.get(title='Unit 1 Quiz')
+
+        csv_file = SimpleUploadedFile(
+            'results.csv',
+            b'username,marks,remarks\nalice_student,46,Great work\n',
+            content_type='text/csv',
+        )
+        res_up = self.client.post(reverse('upload_quiz_result', args=[quiz.id]), {
+            'results_csv': csv_file,
+        })
+        self.assertEqual(res_up.status_code, 302)
+        qr = QuizResult.objects.get(quiz=quiz, student=self.student)
+        self.assertEqual(qr.marks_obtained, 46.0)
+
+        # 3. Student sees video in course_detail
+        self.client.login(username='alice_student', password='Password123!')
+        detail = self.client.get(reverse('course_detail', args=[self.course.id]))
+        self.assertContains(detail, 'Intro to Linked Lists')
+
+        # 4. Faculty deletes video & quiz
+        self.client.login(username='prof_smith', password='Password123!')
+        self.client.post(reverse('delete_video', args=[video.id]))
+        self.client.post(reverse('delete_quiz', args=[quiz.id]))
+        self.assertFalse(CourseVideo.objects.filter(id=video.id).exists())
+        self.assertFalse(CourseQuiz.objects.filter(id=quiz.id).exists())
+
+    def test_quiz_builder_and_student_auto_grading(self):
+        from .models import CourseQuiz, QuizQuestion, QuizResult
+
+        self.client.login(username='prof_smith', password='Password123!')
+        res = self.client.post(reverse('create_quiz', args=[self.course.id]), {
+            'title': 'Live MCQ Quiz',
+            'quiz_date': str(date.today()),
+            'max_marks': '20',
+        })
+        quiz = CourseQuiz.objects.get(title='Live MCQ Quiz')
+        self.assertRedirects(res, reverse('quiz_builder', args=[quiz.id]))
+
+        # Add 2 questions (each 1 pt)
+        self.client.post(reverse('quiz_builder', args=[quiz.id]), {
+            'question_text': 'What is O(1)?',
+            'option_a': 'Constant time',
+            'option_b': 'Linear time',
+            'option_c': 'Quadratic time',
+            'option_d': 'Exponential time',
+            'correct_option': 'A',
+            'marks': '1',
+            'explanation': 'O(1) does not depend on input size.',
+        })
+        self.client.post(reverse('quiz_builder', args=[quiz.id]), {
+            'question_text': 'Which structure is FIFO?',
+            'option_a': 'Stack',
+            'option_b': 'Queue',
+            'option_c': 'Tree',
+            'option_d': 'Graph',
+            'correct_option': 'B',
+            'marks': '1',
+        })
+        q1, q2 = list(QuizQuestion.objects.filter(quiz=quiz).order_by('id'))
+
+        # Student takes quiz: 1 correct (q1=A), 1 wrong (q2=A) -> 10.0 / 20.0
+        self.client.login(username='alice_student', password='Password123!')
+        take_res = self.client.post(reverse('take_quiz', args=[quiz.id]), {
+            f'q_{q1.id}': 'A',
+            f'q_{q2.id}': 'A',
+        })
+        self.assertEqual(take_res.status_code, 200)
+        result = QuizResult.objects.get(quiz=quiz, student=self.student)
+        self.assertEqual(result.marks_obtained, 10.0)
+
+        # Faculty deletes q2
+        self.client.login(username='prof_smith', password='Password123!')
+        self.client.post(reverse('delete_quiz_question', args=[q2.id]))
+        self.assertEqual(quiz.questions.count(), 1)

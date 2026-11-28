@@ -43,5 +43,10 @@ urlpatterns = [
     path('reports/summary/', views.api_report_summary, name='api_report_summary'),
     path('reports/download/pdf/', views.api_report_download_pdf, name='api_report_download_pdf'),
     path('reports/download/csv/', views.api_report_download_csv, name='api_report_download_csv'),
+
+    # AI Academic Assistant
+    path('ai/conversations/', views.api_ai_conversations, name='api_ai_conversations'),
+    path('ai/conversations/<int:conv_id>/', views.api_ai_conversation_detail, name='api_ai_conversation_detail'),
+    path('ai/ask/', views.api_ai_ask, name='api_ai_ask'),
 ]
 

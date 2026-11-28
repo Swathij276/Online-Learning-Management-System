@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ quiz.title }} — Take Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 50%, #ecfdf5 100%); color: #1e293b; min-height: 100vh; padding: 28px 20px; }
+        .container { max-width: 860px; margin: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04); }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-primary { background: #4f46e5; color: #fff; }
+        .btn-accent { background: #10b981; color: #fff; }
+        .choice { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 8px; cursor: pointer; background: #f8fafc; }
+        .choice:hover { border-color: #6366f1; background: #eef2ff; }
+        .choice input { width: auto; margin: 0; }
+        .alert { padding: 14px 18px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; background: #dcfce7; color: #166534; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h1 style="font-size:24px; color:#4f46e5;">{{ quiz.title }}</h1>
+            <p style="font-size:13px; color:#64748b;">{{ course.course_name }} • Max Marks: {{ quiz.max_marks }} • {{ questions|length }} Questions</p>
+        </div>
+        <a href="{% url 'course_detail' course.id %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Back to Course</a>
+    </div>
+
+    {% for message in messages %}
+    <div class="alert">{{ message }}</div>
+    {% endfor %}
+
+    {% if existing_result %}
+    <div class="card" style="background:#eef2ff; border-color:#c7d2fe;">
+        <strong>Latest Score: {{ existing_result.marks_obtained }} / {{ quiz.max_marks }} ({{ existing_result.percentage }}%)</strong>
+        {% if existing_result.remarks %}<p style="font-size:13px; color:#4338ca; margin-top:4px;">{{ existing_result.remarks }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if review_items %}
+        {% for item in review_items %}
+        <div class="card" style="border-left:4px solid {% if item.is_correct %}#10b981{% else %}#ef4444{% endif %};">
+            <strong>Q{{ forloop.counter }}. {{ item.question.question_text }}</strong>
+            <p style="font-size:13px; margin-top:8px;">
+                Your Answer: <strong>{{ item.selected|default:"Not answered" }}</strong> •
+                Correct Answer: <strong style="color:#059669;">{{ item.question.correct_option }}</strong>
+            </p>
+            {% if item.question.explanation %}
+            <p style="font-size:12px; color:#64748b; margin-top:6px;">{{ item.question.explanation }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if questions %}
+    <form method="POST">
+        {% csrf_token %}
+        {% for q in questions %}
+        <div class="card">
+            <strong>Q{{ forloop.counter }}. {{ q.question_text }} <span style="color:#64748b; font-size:12px;">({{ q.marks }} pts)</span></strong>
+            <label class="choice"><input type="radio" name="q_{{ q.id }}" value="A" required> A. {{ q.option_a }}</label>
+            <label class="choice"><input type="radio" name="q_{{ q.id }}" value="B"> B. {{ q.option_b }}</label>
+            <label class="choice"><input type="radio" name="q_{{ q.id }}" value="C"> C. {{ q.option_c }}</label>
+            <label class="choice"><input type="radio" name="q_{{ q.id }}" value="D"> D. {{ q.option_d }}</label>
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-accent" style="width:100%; justify-content:center; padding:13px; font-size:15px;">
+            <i class="fa-solid fa-paper-plane"></i> Submit Quiz &amp; View Score
+        </button>
+    </form>
+    {% else %}
+    <div class="card" style="text-align:center; padding:36px; color:#64748b;">
+        <p>No questions have been added to this quiz yet.</p>
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
+

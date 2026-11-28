@@ -105,3 +105,157 @@ class Enrollment(models.Model):
 
     def get_completion_percentage(self):
         return self.course.get_completion_percentage()
+
+
+class CourseResource(models.Model):
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name='resources'
+    )
+    unit = models.ForeignKey(
+        Unit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resources'
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='uploaded_resources'
+    )
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default='')
+    file = models.FileField(upload_to='course_resources/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        return f"{self.course.course_name} - {self.title}"
+
+    @property
+    def filename(self):
+        import os
+        return os.path.basename(self.file.name) if self.file else ''
+
+    @property
+    def is_pdf(self):
+        return self.filename.lower().endswith('.pdf')
+
+
+class CourseVideo(models.Model):
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name='videos'
+    )
+    unit = models.ForeignKey(
+        Unit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='videos'
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='uploaded_videos'
+    )
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default='')
+    video_file = models.FileField(upload_to='course_videos/', blank=True, null=True)
+    video_url = models.URLField(blank=True, default='')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        return f"{self.course.course_name} - {self.title}"
+
+
+class CourseQuiz(models.Model):
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name='quizzes'
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='created_quizzes'
+    )
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default='')
+    quiz_date = models.DateField()
+    max_marks = models.FloatField(default=100.0)
+    quiz_link = models.URLField(blank=True, default='')
+    attachment = models.FileField(upload_to='course_quizzes/', blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-quiz_date', '-id']
+
+    def __str__(self):
+        return f"{self.course.course_name} - {self.title}"
+
+
+class QuizResult(models.Model):
+    quiz = models.ForeignKey(
+        CourseQuiz,
+        on_delete=models.CASCADE,
+        related_name='results'
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='quiz_results'
+    )
+    marks_obtained = models.FloatField()
+    remarks = models.CharField(max_length=255, blank=True, default='')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('quiz', 'student')
+        ordering = ['-marks_obtained']
+
+    def __str__(self):
+        return f"{self.student.username} - {self.quiz.title}: {self.marks_obtained}"
+
+    @property
+    def percentage(self):
+        if self.quiz.max_marks <= 0:
+            return 0
+        return round((self.marks_obtained / self.quiz.max_marks) * 100, 1)
+
+
+class QuizQuestion(models.Model):
+    OPTION_CHOICES = [
+        ('A', 'Option A'),
+        ('B', 'Option B'),
+        ('C', 'Option C'),
+        ('D', 'Option D'),
+    ]
+
+    quiz = models.ForeignKey(
+        CourseQuiz,
+        on_delete=models.CASCADE,
+        related_name='questions'
+    )
+    question_text = models.TextField()
+    option_a = models.CharField(max_length=300)
+    option_b = models.CharField(max_length=300)
+    option_c = models.CharField(max_length=300)
+    option_d = models.CharField(max_length=300)
+    correct_option = models.CharField(max_length=1, choices=OPTION_CHOICES)
+    marks = models.FloatField(default=1.0)
+    explanation = models.TextField(blank=True, default='')
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f"{self.quiz.title} - {self.question_text[:50]}"

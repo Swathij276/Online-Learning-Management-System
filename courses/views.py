@@ -1,16 +1,23 @@
+import csv
+import io
+import os
 from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import principal_required, student_required, teacher_required
 from progress.models import DailyProgress
-from .models import Course, Enrollment, Topic, Unit
+from progress.views import ALLOWED_ATTACHMENT_EXTENSIONS, MAX_UPLOAD_SIZE
+from .models import Course, CourseQuiz, CourseResource, CourseVideo, Enrollment, QuizQuestion, QuizResult, Topic, Unit
+
+ALLOWED_VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov', '.mkv', '.avi'}
+MAX_VIDEO_SIZE = 50 * 1024 * 1024  # 50 MB
 
 User = get_user_model()
 
@@ -311,13 +318,22 @@ def course_materials(request):
         .select_related('topic__unit__course', 'teacher')
         .order_by('-date', '-id')
     )
+    resources_qs = (
+        CourseResource.objects.filter(course_id__in=course_ids)
+        .select_related('course', 'unit', 'uploaded_by')
+        .order_by('-uploaded_at')
+    )
     if course_id.isdigit():
-        materials_qs = materials_qs.filter(topic__unit__course_id=int(course_id))
+        cid = int(course_id)
+        materials_qs = materials_qs.filter(topic__unit__course_id=cid)
+        resources_qs = resources_qs.filter(course_id=cid)
 
     return render(request, 'courses/materials.html', {
         'materials': materials_qs,
+        'resources': resources_qs,
         'courses': courses,
         'selected_course_id': int(course_id) if course_id.isdigit() else None,
+        'can_upload': request.user.is_teacher_role or request.user.is_principal_role or request.user.is_superuser,
     })
 
 
@@ -340,8 +356,16 @@ def course_detail(request, course_id):
     ).select_related('topic__unit', 'teacher').order_by('-date', '-id')
 
     materials = logs.exclude(attachment='').exclude(attachment__isnull=True)
+    resources = course.resources.select_related('unit', 'uploaded_by').all()
+    videos = course.videos.select_related('unit', 'uploaded_by').all()
+    quizzes = course.quizzes.prefetch_related('results__student').all()
     enrolled_students = [e.student for e in course.enrollments.all().order_by('student__username')]
     enrolled_ids = {s.id for s in enrolled_students}
+
+    student_quiz_results = {}
+    if request.user.is_student_role:
+        for res in QuizResult.objects.filter(quiz__course=course, student=request.user):
+            student_quiz_results[res.quiz_id] = res
 
     available_students = []
     if request.user.is_principal_role or request.user.is_superuser:
@@ -358,6 +382,10 @@ def course_detail(request, course_id):
         'pending_topics': course.get_pending_topics_count(),
         'logs': logs[:20],
         'materials': materials,
+        'resources': resources,
+        'videos': videos,
+        'quizzes': quizzes,
+        'student_quiz_results': student_quiz_results,
         'can_manage': can_manage,
         'enrolled_students': enrolled_students,
         'available_students': available_students,
@@ -575,9 +603,411 @@ def toggle_topic_status(request, topic_id):
         return JsonResponse({
             'success': True,
             'topic_id': topic.id,
+            'unit_id': topic.unit_id,
             'is_completed': topic.is_completed,
-            'completion_percentage': topic.unit.course.get_completion_percentage()
+            'unit_completion_percentage': topic.unit.get_completion_percentage(),
+            'completion_percentage': topic.unit.course.get_completion_percentage(),
+            'completed_topics': topic.unit.course.get_completed_topics_count(),
+            'total_topics': topic.unit.course.get_total_topics(),
         })
 
     next_url = request.META.get('HTTP_REFERER', 'teacher_dashboard')
     return redirect(next_url)
+
+
+# ==============================
+# COURSE RESOURCES (UPLOAD / DELETE / DOWNLOAD)
+# ==============================
+@login_required
+@require_POST
+def upload_resource(request, course_id):
+    course = get_object_or_404(Course, id=course_id)
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to upload resources for this course.")
+        return redirect('home')
+
+    title = request.POST.get('title', '').strip()
+    description = request.POST.get('description', '').strip()
+    unit_id = request.POST.get('unit_id', '').strip()
+    uploaded_file = request.FILES.get('file')
+
+    if not title or not uploaded_file:
+        messages.error(request, "Resource title and file are required.")
+        return redirect(request.POST.get('next') or 'course_detail', course_id=course.id) if not request.POST.get('next') else redirect(request.POST.get('next'))
+
+    if uploaded_file.size > MAX_UPLOAD_SIZE:
+        messages.error(request, "File size exceeds the 10 MB limit.")
+        return redirect(request.POST.get('next') or f'/courses/{course.id}/')
+
+    ext = os.path.splitext(uploaded_file.name)[1].lower()
+    if ext not in ALLOWED_ATTACHMENT_EXTENSIONS:
+        messages.error(request, f"File format '{ext}' is not supported.")
+        return redirect(request.POST.get('next') or f'/courses/{course.id}/')
+
+    unit = None
+    if unit_id.isdigit():
+        unit = Unit.objects.filter(id=int(unit_id), course=course).first()
+
+    CourseResource.objects.create(
+        course=course,
+        unit=unit,
+        uploaded_by=request.user,
+        title=title,
+        description=description,
+        file=uploaded_file,
+    )
+    messages.success(request, f"Resource '{title}' uploaded successfully.")
+    next_url = request.POST.get('next')
+    if next_url:
+        return redirect(next_url)
+    return redirect('course_detail', course_id=course.id)
+
+
+@login_required
+@require_POST
+def delete_resource(request, resource_id):
+    resource = get_object_or_404(CourseResource.objects.select_related('course'), id=resource_id)
+    course = resource.course
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to delete this resource.")
+        return redirect('home')
+
+    title = resource.title
+    if resource.file:
+        try:
+            resource.file.delete(save=False)
+        except OSError:
+            pass
+    resource.delete()
+    messages.success(request, f"Resource '{title}' deleted.")
+    next_url = request.POST.get('next')
+    if next_url:
+        return redirect(next_url)
+    return redirect('course_detail', course_id=course.id)
+
+
+@login_required
+def download_resource(request, resource_id):
+    resource = get_object_or_404(CourseResource.objects.select_related('course'), id=resource_id)
+    if not _user_can_view_course(request.user, resource.course):
+        messages.error(request, "You do not have access to download this resource.")
+        return redirect('home')
+
+    if not resource.file:
+        raise Http404("File not found.")
+
+    return FileResponse(
+        resource.file.open('rb'),
+        as_attachment=True,
+        filename=resource.filename or 'resource',
+    )
+
+
+# ==============================
+# COURSE VIDEOS (UPLOAD / DELETE)
+# ==============================
+@login_required
+@require_POST
+def upload_video(request, course_id):
+    course = get_object_or_404(Course, id=course_id)
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to upload videos for this course.")
+        return redirect('home')
+
+    title = request.POST.get('title', '').strip()
+    description = request.POST.get('description', '').strip()
+    video_url = request.POST.get('video_url', '').strip()
+    unit_id = request.POST.get('unit_id', '').strip()
+    video_file = request.FILES.get('video_file')
+
+    if not title or (not video_file and not video_url):
+        messages.error(request, "Video title and either a video file or video URL are required.")
+        return redirect('course_detail', course_id=course.id)
+
+    if video_file:
+        if video_file.size > MAX_VIDEO_SIZE:
+            messages.error(request, "Video file size exceeds the 50 MB limit.")
+            return redirect('course_detail', course_id=course.id)
+        ext = os.path.splitext(video_file.name)[1].lower()
+        if ext not in ALLOWED_VIDEO_EXTENSIONS:
+            messages.error(request, f"Video format '{ext}' is not supported. Use MP4, WebM, MOV, MKV, or AVI.")
+            return redirect('course_detail', course_id=course.id)
+
+    unit = None
+    if unit_id.isdigit():
+        unit = Unit.objects.filter(id=int(unit_id), course=course).first()
+
+    CourseVideo.objects.create(
+        course=course,
+        unit=unit,
+        uploaded_by=request.user,
+        title=title,
+        description=description,
+        video_file=video_file,
+        video_url=video_url,
+    )
+    messages.success(request, f"Video '{title}' added to {course.course_name}.")
+    return redirect('course_detail', course_id=course.id)
+
+
+@login_required
+@require_POST
+def delete_video(request, video_id):
+    video = get_object_or_404(CourseVideo.objects.select_related('course'), id=video_id)
+    course = video.course
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to delete this video.")
+        return redirect('home')
+
+    title = video.title
+    if video.video_file:
+        try:
+            video.video_file.delete(save=False)
+        except OSError:
+            pass
+    video.delete()
+    messages.success(request, f"Video '{title}' deleted.")
+    return redirect('course_detail', course_id=course.id)
+
+
+# ==============================
+# COURSE QUIZZES & RESULTS
+# ==============================
+@login_required
+@require_POST
+def create_quiz(request, course_id):
+    course = get_object_or_404(Course, id=course_id)
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to create quizzes for this course.")
+        return redirect('home')
+
+    title = request.POST.get('title', '').strip()
+    description = request.POST.get('description', '').strip()
+    quiz_date = parse_date(request.POST.get('quiz_date', '') or str(date.today())) or date.today()
+    quiz_link = request.POST.get('quiz_link', '').strip()
+    attachment = request.FILES.get('attachment')
+    try:
+        max_marks = float(request.POST.get('max_marks', '100') or 100)
+    except ValueError:
+        max_marks = 100.0
+
+    if not title:
+        messages.error(request, "Quiz title is required.")
+        return redirect('course_detail', course_id=course.id)
+
+    if attachment:
+        if attachment.size > MAX_UPLOAD_SIZE:
+            messages.error(request, "Quiz attachment exceeds 10 MB limit.")
+            return redirect('course_detail', course_id=course.id)
+        ext = os.path.splitext(attachment.name)[1].lower()
+        if ext not in ALLOWED_ATTACHMENT_EXTENSIONS:
+            messages.error(request, f"File format '{ext}' is not supported.")
+            return redirect('course_detail', course_id=course.id)
+
+    quiz = CourseQuiz.objects.create(
+        course=course,
+        created_by=request.user,
+        title=title,
+        description=description,
+        quiz_date=quiz_date,
+        max_marks=max_marks,
+        quiz_link=quiz_link,
+        attachment=attachment,
+    )
+    messages.success(request, f"Quiz '{title}' created! Add your questions and answers below.")
+    return redirect('quiz_builder', quiz_id=quiz.id)
+
+
+@login_required
+@require_POST
+def delete_quiz(request, quiz_id):
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    course = quiz.course
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied.")
+        return redirect('home')
+    title = quiz.title
+    if quiz.attachment:
+        try:
+            quiz.attachment.delete(save=False)
+        except OSError:
+            pass
+    quiz.delete()
+    messages.success(request, f"Quiz '{title}' deleted.")
+    return redirect('course_detail', course_id=course.id)
+
+
+@login_required
+@require_POST
+def upload_quiz_result(request, quiz_id):
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    course = quiz.course
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to upload quiz results.")
+        return redirect('home')
+
+    results_csv = request.FILES.get('results_csv')
+    if results_csv:
+        try:
+            decoded = results_csv.read().decode('utf-8-sig')
+            reader = csv.DictReader(io.StringIO(decoded))
+            updated = 0
+            for row in reader:
+                uname = (row.get('username') or row.get('student') or '').strip()
+                marks_raw = (row.get('marks') or row.get('marks_obtained') or '').strip()
+                remarks = (row.get('remarks') or '').strip()
+                if not uname or not marks_raw:
+                    continue
+                student = User.objects.filter(username=uname, role='Student').first()
+                if not student:
+                    continue
+                try:
+                    marks = float(marks_raw)
+                except ValueError:
+                    continue
+                QuizResult.objects.update_or_create(
+                    quiz=quiz,
+                    student=student,
+                    defaults={'marks_obtained': marks, 'remarks': remarks},
+                )
+                updated += 1
+            messages.success(request, f"Uploaded {updated} quiz result(s) from CSV.")
+        except Exception as exc:
+            messages.error(request, f"Failed to parse CSV: {exc}")
+        return redirect('course_detail', course_id=course.id)
+
+    student_id = request.POST.get('student_id', '').strip()
+    marks_raw = request.POST.get('marks_obtained', '').strip()
+    remarks = request.POST.get('remarks', '').strip()
+
+    if not student_id.isdigit() or not marks_raw:
+        messages.error(request, "Please select a student and enter valid marks.")
+        return redirect('course_detail', course_id=course.id)
+
+    student = get_object_or_404(User, id=int(student_id), role='Student')
+    try:
+        marks = float(marks_raw)
+    except ValueError:
+        messages.error(request, "Marks must be a valid number.")
+        return redirect('course_detail', course_id=course.id)
+
+    QuizResult.objects.update_or_create(
+        quiz=quiz,
+        student=student,
+        defaults={'marks_obtained': marks, 'remarks': remarks},
+    )
+    messages.success(request, f"Saved result for {student.username} ({marks}/{quiz.max_marks}).")
+    return redirect('course_detail', course_id=course.id)
+
+
+@login_required
+def quiz_builder(request, quiz_id):
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    course = quiz.course
+    if not _user_can_manage_course(request.user, course):
+        messages.error(request, "Permission denied to edit quiz questions.")
+        return redirect('home')
+
+    if request.method == 'POST':
+        question_text = request.POST.get('question_text', '').strip()
+        option_a = request.POST.get('option_a', '').strip()
+        option_b = request.POST.get('option_b', '').strip()
+        option_c = request.POST.get('option_c', '').strip()
+        option_d = request.POST.get('option_d', '').strip()
+        correct_option = request.POST.get('correct_option', 'A').strip().upper()
+        explanation = request.POST.get('explanation', '').strip()
+        try:
+            marks = float(request.POST.get('marks', '1') or 1)
+        except ValueError:
+            marks = 1.0
+
+        if not question_text or not option_a or not option_b or not option_c or not option_d:
+            messages.error(request, "Please fill in the question and all four options (A, B, C, D).")
+            return redirect('quiz_builder', quiz_id=quiz.id)
+
+        if correct_option not in ('A', 'B', 'C', 'D'):
+            correct_option = 'A'
+
+        QuizQuestion.objects.create(
+            quiz=quiz,
+            question_text=question_text,
+            option_a=option_a,
+            option_b=option_b,
+            option_c=option_c,
+            option_d=option_d,
+            correct_option=correct_option,
+            marks=marks,
+            explanation=explanation,
+        )
+        messages.success(request, "Question added to quiz!")
+        return redirect('quiz_builder', quiz_id=quiz.id)
+
+    questions = quiz.questions.all()
+    total_question_marks = sum(q.marks for q in questions)
+    return render(request, 'courses/quiz_builder.html', {
+        'quiz': quiz,
+        'course': course,
+        'questions': questions,
+        'total_question_marks': total_question_marks,
+    })
+
+
+@login_required
+@require_POST
+def delete_quiz_question(request, question_id):
+    question = get_object_or_404(QuizQuestion.objects.select_related('quiz__course'), id=question_id)
+    quiz = question.quiz
+    if not _user_can_manage_course(request.user, quiz.course):
+        messages.error(request, "Permission denied.")
+        return redirect('home')
+    question.delete()
+    messages.success(request, "Question removed.")
+    return redirect('quiz_builder', quiz_id=quiz.id)
+
+
+@login_required
+def take_quiz(request, quiz_id):
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    course = quiz.course
+    if not _user_can_view_course(request.user, course):
+        messages.error(request, "You must be enrolled in this course to take this quiz.")
+        return redirect('home')
+
+    questions = list(quiz.questions.all())
+    existing_result = QuizResult.objects.filter(quiz=quiz, student=request.user).first()
+    review_items = None
+
+    if request.method == 'POST' and questions:
+        total_possible = sum(q.marks for q in questions)
+        earned = 0.0
+        review_items = []
+        for q in questions:
+            selected = request.POST.get(f'q_{q.id}', '').strip().upper()
+            is_correct = selected == q.correct_option
+            if is_correct:
+                earned += q.marks
+            review_items.append({
+                'question': q,
+                'selected': selected,
+                'is_correct': is_correct,
+            })
+
+        # Scale to quiz.max_marks if total_possible differs, or store raw if equal
+        final_score = round((earned / total_possible) * quiz.max_marks, 1) if total_possible > 0 else 0.0
+        existing_result, _ = QuizResult.objects.update_or_create(
+            quiz=quiz,
+            student=request.user,
+            defaults={
+                'marks_obtained': final_score,
+                'remarks': f"Auto-graded: {earned:g}/{total_possible:g} pts",
+            },
+        )
+        messages.success(request, f"Quiz submitted! Your score: {final_score} / {quiz.max_marks}")
+
+    return render(request, 'courses/take_quiz.html', {
+        'quiz': quiz,
+        'course': course,
+        'questions': questions,
+        'existing_result': existing_result,
+        'review_items': review_items,
+    })

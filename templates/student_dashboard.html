@@ -312,6 +312,12 @@
     <a href="{% url 'course_materials' %}">
         <i class="fa-solid fa-folder-open"></i> Course Materials
     </a>
+    <a href="{% url 'doubts_portal' %}">
+        <i class="fa-solid fa-circle-question"></i> Ask Faculty Doubt
+    </a>
+    <a href="{% url 'ai_assistant' %}">
+        <i class="fa-solid fa-robot"></i> AI Doubt Assistant
+    </a>
     <a href="{% url 'chat_select' %}">
         <i class="fa-solid fa-comments"></i> Messages & Chats
     </a>
@@ -355,6 +361,12 @@
                 <div class="profile-avatar">{{ request.user.username|first|upper }}</div>
                 <span style="font-size:14px; font-weight:600; color:#064e3b;">{{ request.user.username }}</span>
             </div>
+            <form method="POST" action="{% url 'logout' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:9px 14px; border-radius:12px; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                </button>
+            </form>
         </div>
     </div>
 
@@ -464,6 +476,12 @@
                     </div>
                     {% endfor %}
                 </div>
+
+                <div style="margin-top:14px;">
+                    <a href="{% url 'course_detail' c.course.id %}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px; background:#059669; color:#fff; border-radius:10px; text-decoration:none; font-size:12px; font-weight:600;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> View Course &amp; PDFs
+                    </a>
+                </div>
             </div>
             {% empty %}
             <div class="card" style="grid-column: 1 / -1; text-align:center; padding: 40px;">
@@ -557,6 +575,8 @@ function filterCourses() {
     });
 }
 </script>
+
+{% include 'partials/ai_chatbot_widget.html' %}
 
 </body>
 </html>

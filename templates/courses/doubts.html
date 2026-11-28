@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Doubts &amp; Q&amp;A — Syllabus Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #f8f9fa; color: #1e293b; min-height: 100vh; padding: 28px 20px; }
+        .container { max-width: 1020px; margin: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-primary { background: #1b365d; color: #fff; }
+        .btn-accent { background: #4a8b71; color: #fff; }
+        .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 14px; }
+        .meta { font-size: 13px; color: #64748b; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; }
+        .badge-open { background: #fef3c7; color: #b45309; }
+        .badge-answered { background: #e8f3ee; color: #4a8b71; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: #fff; }
+        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; background: #dcfce7; color: #166534; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <h1 style="font-size:24px; color:#1b365d;">{% if is_student %}Ask Doubts to Faculty{% else %}Student Doubts Inbox{% endif %}</h1>
+            <p class="meta">{% if is_student %}Submit course-specific questions to your faculty or view their replies.{% else %}Review and answer academic doubts from students in your courses.{% endif %}</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+            {% if is_student %}
+            <a href="{% url 'ai_assistant' %}" class="btn btn-accent"><i class="fa-solid fa-robot"></i> AI Assistant</a>
+            {% endif %}
+            <a href="{% url 'home' %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+    </div>
+
+    {% for message in messages %}
+    <div class="alert">{{ message }}</div>
+    {% endfor %}
+
+    {% if is_student %}
+    <div class="card">
+        <h2 style="font-size:17px; color:#1b365d; margin-bottom:12px;"><i class="fa-solid fa-circle-question"></i> Ask a New Doubt</h2>
+        {% if courses %}
+        <form method="POST">
+            {% csrf_token %}
+            <select name="course_id" required>
+                <option value="">Select Enrolled Course...</option>
+                {% for c in courses %}
+                <option value="{{ c.id }}">{{ c.course_name }} (Faculty: {{ c.teacher.username }})</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="subject" placeholder="Doubt topic / title (e.g. AVL Tree Rotations)" required>
+            <textarea name="question" rows="3" placeholder="Describe your doubt clearly..." required></textarea>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Submit Doubt to Faculty</button>
+        </form>
+        {% else %}
+        <p class="meta">You need to be enrolled in at least one course before asking faculty doubts. <a href="{% url 'student_courses' %}">Browse Courses</a></p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <a href="{% url 'doubts_portal' %}" class="btn {% if not status_filter %}btn-primary{% else %}btn-outline{% endif %}">All</a>
+        <a href="{% url 'doubts_portal' %}?status=Open" class="btn {% if status_filter == 'Open' %}btn-primary{% else %}btn-outline{% endif %}">Open</a>
+        <a href="{% url 'doubts_portal' %}?status=Answered" class="btn {% if status_filter == 'Answered' %}btn-primary{% else %}btn-outline{% endif %}">Answered</a>
+    </div>
+
+    {% for d in doubts %}
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div>
+                <strong style="font-size:16px;">{{ d.subject }}</strong>
+                <div class="meta">{{ d.course.course_name }} • {% if is_student %}Faculty: {{ d.faculty.username }}{% else %}Student: {{ d.student.username }}{% endif %} • {{ d.created_at|date:"d M Y, h:i A" }}</div>
+            </div>
+            <span class="badge {% if d.status == 'Answered' %}badge-answered{% else %}badge-open{% endif %}">{{ d.status }}</span>
+        </div>
+        <p style="margin-bottom:10px;">{{ d.question }}</p>
+
+        {% if d.answer %}
+        <div style="background:#f1f5f9; border-left:3px solid #4a8b71; padding:12px; border-radius:8px; margin-bottom:10px;">
+            <strong style="font-size:13px; color:#1b365d;">Faculty Reply:</strong>
+            <p style="font-size:14px; margin-top:4px;">{{ d.answer }}</p>
+        </div>
+        {% endif %}
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            {% if is_student %}
+            <a href="{% url 'chat_room' d.faculty.id %}" class="btn btn-outline"><i class="fa-solid fa-comments"></i> Live Chat with {{ d.faculty.username }}</a>
+            {% else %}
+            <a href="{% url 'chat_room' d.student.id %}" class="btn btn-outline"><i class="fa-solid fa-comments"></i> Chat with {{ d.student.username }}</a>
+            {% endif %}
+        </div>
+
+        {% if can_answer %}
+        <form method="POST" action="{% url 'answer_doubt' d.id %}" style="margin-top:12px;">
+            {% csrf_token %}
+            <textarea name="answer" rows="2" placeholder="Write or update your answer..." required style="margin-bottom:8px;">{{ d.answer }}</textarea>
+            <button type="submit" class="btn btn-accent"><i class="fa-solid fa-reply"></i> {% if d.answer %}Update Reply{% else %}Send Reply{% endif %}</button>
+        </form>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="card" style="text-align:center; padding:36px; color:#64748b;">
+        <p>No doubts found.</p>
+    </div>
+    {% endfor %}
+</div>
+</body>
+</html>
+

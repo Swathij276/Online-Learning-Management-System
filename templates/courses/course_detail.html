@@ -3,47 +3,66 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ course.course_name }} — Course Details</title>
+    <title>{{ course.course_name }} — Course Hub</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body { background: #f8f9fa; color: #1e293b; min-height: 100vh; padding: 28px 20px; }
-        .container { max-width: 1120px; margin: auto; }
-        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; margin-bottom: 18px; }
-        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
-        .btn-primary { background: #1b365d; color: #fff; }
-        .btn-accent { background: #4a8b71; color: #fff; }
-        .btn-danger { background: #dc2626; color: #fff; }
-        .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
-        .badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: #ebf0f5; color: #1b365d; }
+        body { background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 50%, #ecfdf5 100%); color: #1e293b; min-height: 100vh; padding: 26px 20px; }
+        .container { max-width: 1140px; margin: auto; }
+        .hero-banner {
+            border-radius: 20px; padding: 26px; color: #fff; margin-bottom: 18px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #0ea5e9 100%);
+            box-shadow: 0 12px 30px rgba(79, 70, 229, 0.22);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+        }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04); }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
+        .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+        .btn-primary { background: #4f46e5; color: #fff; }
+        .btn-accent { background: #10b981; color: #fff; }
+        .btn-amber { background: #f59e0b; color: #fff; }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-white { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+        .btn-outline { background: #fff; color: #4f46e5; border: 1px solid #c7d2fe; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: #eef2ff; color: #4338ca; }
         .meta { font-size: 13px; color: #64748b; }
-        .progress-bg { height: 9px; background: #ebf0f5; border-radius: 6px; overflow: hidden; margin: 10px 0; }
-        .progress-fill { height: 100%; background: #4a8b71; }
-        .topic-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid #f1f5f9; border-radius: 10px; margin-top: 8px; background: #f8fafc; gap: 10px; }
+        .progress-bg { height: 10px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin: 10px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #0ea5e9); transition: width 0.3s ease; }
+        .topic-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; margin-top: 10px; background: #f8fafc; gap: 10px; flex-wrap: wrap; }
         .form-inline { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-        .form-inline input, .form-inline select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
-        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; background: #dcfce7; color: #166534; }
+        .form-inline input, .form-inline select, .form-inline textarea { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; }
+        .alert { padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .unit-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .tab-btn { padding: 10px 16px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .tab-btn.active { background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #fff; border-color: transparent; }
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+        .video-card { border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; background: #f8fafc; }
+        .video-card video { width: 100%; border-radius: 10px; margin-top: 8px; max-height: 210px; background: #000; }
+        .toast { position: fixed; bottom: 24px; right: 24px; background: #1e293b; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
     </style>
 </head>
 <body>
 <div class="container">
-    <div class="topbar">
+    <div class="hero-banner">
         <div>
-            <span class="badge">{% if course.course_code %}{{ course.course_code }}{% else %}{{ course.class_name }}{% endif %}</span>
-            <h1 style="font-size:24px; color:#1b365d; margin-top:6px;">{{ course.course_name }}</h1>
-            <p class="meta">Class: {{ course.class_name }} • Teacher: {{ course.teacher.username }}{% if course.semester %} • {{ course.semester }}{% endif %}{% if course.academic_year %} ({{ course.academic_year }}){% endif %}</p>
+            <span class="badge" style="background:rgba(255,255,255,0.22); color:#fff;">{% if course.course_code %}{{ course.course_code }}{% else %}{{ course.class_name }}{% endif %}</span>
+            <h1 style="font-size:26px; margin-top:8px;">{{ course.course_name }}</h1>
+            <p style="font-size:13px; opacity:0.9;">Class: {{ course.class_name }} • Faculty: {{ course.teacher.username }}{% if course.semester %} • {{ course.semester }}{% endif %}{% if course.academic_year %} ({{ course.academic_year }}){% endif %}</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            {% if request.user.is_principal_role %}
-            <a href="{% url 'edit_course' course.id %}" class="btn btn-outline"><i class="fa-solid fa-pen"></i> Edit Course</a>
-            <a href="{% url 'principal_dashboard' %}" class="btn btn-primary">Dashboard</a>
-            {% elif request.user.is_teacher_role %}
-            <a href="{% url 'add_progress' %}" class="btn btn-accent"><i class="fa-solid fa-plus"></i> Log Lecture</a>
-            <a href="{% url 'teacher_courses' %}" class="btn btn-primary">My Courses</a>
+            {% if request.user.is_student_role %}
+            <a href="{% url 'ai_assistant' %}" class="btn btn-white"><i class="fa-solid fa-robot"></i> AI Assistant</a>
+            <a href="{% url 'doubts_portal' %}" class="btn btn-white"><i class="fa-solid fa-circle-question"></i> Ask Faculty</a>
+            <a href="{% url 'student_courses' %}" class="btn btn-white"><i class="fa-solid fa-arrow-left"></i> My Courses</a>
+            {% elif request.user.is_principal_role %}
+            <a href="{% url 'edit_course' course.id %}" class="btn btn-white"><i class="fa-solid fa-pen"></i> Edit Course</a>
+            <a href="{% url 'principal_dashboard' %}" class="btn btn-white">Dashboard</a>
             {% else %}
-            <a href="{% url 'student_courses' %}" class="btn btn-primary">My Courses</a>
+            <a href="{% url 'ai_assistant' %}" class="btn btn-white"><i class="fa-solid fa-robot"></i> AI Assistant</a>
+            <a href="{% url 'doubts_portal' %}" class="btn btn-white"><i class="fa-solid fa-circle-question"></i> Doubts</a>
+            <a href="{% url 'teacher_courses' %}" class="btn btn-white"><i class="fa-solid fa-arrow-left"></i> My Courses</a>
             {% endif %}
         </div>
     </div>
@@ -53,115 +72,310 @@
     {% endfor %}
 
     <div class="card">
-        {% if course.description %}<p style="margin-bottom:12px;">{{ course.description }}</p>{% endif %}
+        {% if course.description %}<p style="margin-bottom:12px; color:#334155;">{{ course.description }}</p>{% endif %}
         <div style="display:flex; justify-content:space-between; font-size:14px;">
-            <span>Syllabus Progress: <strong>{{ completed_topics }}/{{ total_topics }}</strong> topics completed</span>
-            <strong>{{ completion }}%</strong>
+            <span>Syllabus Progress: <strong id="courseCounts">{{ completed_topics }}/{{ total_topics }}</strong> topics completed</span>
+            <strong id="coursePct" style="color:#4f46e5;">{{ completion }}%</strong>
         </div>
-        <div class="progress-bg"><div class="progress-fill" style="width:{{ completion }}%;"></div></div>
-        <p class="meta">Enrolled Students: {{ enrolled_students|length }} • Units: {{ units|length }} • Planned Lectures: {{ course.total_planned_lectures }}</p>
+        <div class="progress-bg"><div class="progress-fill" id="courseProgressBar" style="width:{{ completion }}%;"></div></div>
+        <p class="meta">Enrolled Students: {{ enrolled_students|length }} • Units: {{ units|length }} • Resources: {{ resources|length }} • Videos: {{ videos|length }}</p>
     </div>
 
-    <div class="card">
-        <h2 style="font-size:18px; color:#1b365d; margin-bottom:12px;">Syllabus Units &amp; Topics</h2>
-        {% for unit in units %}
-        <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>{{ unit.unit_name }}</strong>
-                <span class="badge">{{ unit.get_completion_percentage }}%</span>
+    <div class="tabs">
+        <button type="button" class="tab-btn active" onclick="showTab('syllabusTab', this)"><i class="fa-solid fa-list-check"></i> Syllabus ({{ units|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('resourcesTab', this)"><i class="fa-solid fa-file-pdf"></i> Materials &amp; PDFs ({{ resources|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('videosTab', this)"><i class="fa-solid fa-video"></i> Video Lectures ({{ videos|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('logsTab', this)"><i class="fa-solid fa-clock-rotate-left"></i> Logs ({{ logs|length }})</button>
+        {% if can_manage %}
+        <button type="button" class="tab-btn" onclick="showTab('studentsTab', this)"><i class="fa-solid fa-users"></i> Students ({{ enrolled_students|length }})</button>
+        {% endif %}
+    </div>
+
+    <!-- TAB 1: SYLLABUS -->
+    <div id="syllabusTab" class="tab-panel">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <h2 style="font-size:18px; color:#4f46e5;">Syllabus Units &amp; Topics</h2>
+                <input type="text" id="topicSearch" placeholder="Filter topics..." onkeyup="filterTopics()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; min-width:210px;">
             </div>
-            {% for topic in unit.topics.all %}
-            <div class="topic-row">
-                <div>
-                    <span style="{% if topic.is_completed %}text-decoration:line-through; color:#64748b;{% endif %}">{{ topic.topic_name }}</span>
-                    <div class="meta" style="font-size:11px;">{{ topic.planned_start_date }} → {{ topic.planned_end_date }}</div>
+
+            {% for unit in units %}
+            <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px;">
+                <div class="unit-header" onclick="toggleUnit('unit-body-{{ unit.id }}')">
+                    <strong><i class="fa-solid fa-chevron-down" style="font-size:12px; margin-right:6px; color:#6366f1;"></i>{{ unit.unit_name }}</strong>
+                    <span class="badge" id="unit-pct-{{ unit.id }}">{{ unit.get_completion_percentage }}%</span>
                 </div>
-                {% if can_manage %}
-                <a href="{% url 'toggle_topic_status' topic.id %}" class="btn {% if topic.is_completed %}btn-accent{% else %}btn-outline{% endif %}">
-                    {% if topic.is_completed %}<i class="fa-solid fa-check"></i> Completed{% else %}Mark Done{% endif %}
-                </a>
-                {% else %}
-                <span class="badge" style="{% if topic.is_completed %}background:#e8f3ee; color:#4a8b71;{% else %}background:#fef3c7; color:#b45309;{% endif %}">
-                    {% if topic.is_completed %}Completed{% else %}Pending{% endif %}
-                </span>
-                {% endif %}
+                <div id="unit-body-{{ unit.id }}" style="margin-top:8px;">
+                    {% for topic in unit.topics.all %}
+                    <div class="topic-row" data-topic-name="{{ topic.topic_name|lower }}">
+                        <div>
+                            <span id="topic-text-{{ topic.id }}" style="{% if topic.is_completed %}text-decoration:line-through; color:#64748b;{% endif %}">{{ topic.topic_name }}</span>
+                            <div class="meta" style="font-size:11px;">{{ topic.planned_start_date }} → {{ topic.planned_end_date }}</div>
+                        </div>
+                        {% if can_manage %}
+                        <button type="button" onclick="toggleTopicAjax({{ topic.id }}, this)" class="btn {% if topic.is_completed %}btn-accent{% else %}btn-outline{% endif %}">
+                            {% if topic.is_completed %}<i class="fa-solid fa-check"></i> Completed{% else %}Mark Done{% endif %}
+                        </button>
+                        {% else %}
+                        <span class="badge" style="{% if topic.is_completed %}background:#dcfce7; color:#15803d;{% else %}background:#fef3c7; color:#b45309;{% endif %}">
+                            {% if topic.is_completed %}Completed{% else %}Pending{% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="meta" style="margin-top:8px;">No topics added to this unit yet.</p>
+                    {% endfor %}
+
+                    {% if can_manage %}
+                    <form method="POST" action="{% url 'add_topic' unit.id %}" class="form-inline">
+                        {% csrf_token %}
+                        <input type="text" name="topic_name" placeholder="New topic name..." required style="flex:1; min-width:180px;">
+                        <input type="number" step="0.5" name="planned_lectures" placeholder="Lectures" value="1" style="width:90px;">
+                        <button type="submit" class="btn btn-outline"><i class="fa-solid fa-plus"></i> Add Topic</button>
+                    </form>
+                    {% endif %}
+                </div>
             </div>
             {% empty %}
-            <p class="meta" style="margin-top:8px;">No topics added to this unit yet.</p>
+            <p class="meta">No syllabus units have been added yet.</p>
             {% endfor %}
 
             {% if can_manage %}
-            <form method="POST" action="{% url 'add_topic' unit.id %}" class="form-inline">
+            <form method="POST" action="{% url 'add_unit' course.id %}" class="form-inline" style="border-top:1px solid #e2e8f0; padding-top:14px;">
                 {% csrf_token %}
-                <input type="text" name="topic_name" placeholder="New topic name..." required style="flex:1; min-width:180px;">
-                <input type="number" step="0.5" name="planned_lectures" placeholder="Lectures" value="1" style="width:90px;">
-                <button type="submit" class="btn btn-outline"><i class="fa-solid fa-plus"></i> Add Topic</button>
+                <input type="text" name="unit_name" placeholder="Add new unit (e.g. Unit 3: Deployment)" required style="flex:1; min-width:220px;">
+                <input type="number" name="planned_lectures" placeholder="Planned lectures" value="5" style="width:140px;">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Unit</button>
             </form>
             {% endif %}
         </div>
-        {% empty %}
-        <p class="meta">No syllabus units have been added yet.</p>
-        {% endfor %}
-
-        {% if can_manage %}
-        <form method="POST" action="{% url 'add_unit' course.id %}" class="form-inline" style="border-top:1px solid #e2e8f0; padding-top:14px;">
-            {% csrf_token %}
-            <input type="text" name="unit_name" placeholder="Add new unit (e.g. Unit 1: Basics)" required style="flex:1; min-width:220px;">
-            <input type="number" name="planned_lectures" placeholder="Planned lectures" value="5" style="width:140px;">
-            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Unit</button>
-        </form>
-        {% endif %}
     </div>
 
-    <div class="card">
-        <h2 style="font-size:18px; color:#1b365d; margin-bottom:12px;">Course Materials &amp; Lecture Logs</h2>
-        {% for log in logs %}
-        <div class="topic-row">
-            <div>
-                <strong>{{ log.topic.topic_name }}</strong> <span class="meta">({{ log.date }} • {{ log.lectures_covered }} hrs)</span>
-                {% if log.notes %}<p class="meta">{{ log.notes }}</p>{% endif %}
+    <!-- TAB 2: COURSE MATERIALS & PDFs -->
+    <div id="resourcesTab" class="tab-panel" style="display:none;">
+        <div class="card">
+            <h2 style="font-size:18px; color:#4f46e5; margin-bottom:12px;">Course Materials &amp; Downloadable PDFs</h2>
+            {% if can_manage %}
+            <form method="POST" action="{% url 'upload_resource' course.id %}" enctype="multipart/form-data" style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:12px; padding:16px; margin-bottom:16px;">
+                {% csrf_token %}
+                <strong style="font-size:14px; color:#3730a3; display:block; margin-bottom:10px;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Study Material / PDF for {{ course.course_name }}</strong>
+                <div class="form-inline" style="margin-top:0;">
+                    <input type="text" name="title" placeholder="Resource title (e.g. Lecture Notes PDF)" required style="flex:1; min-width:200px;">
+                    <select name="unit_id" style="min-width:160px;">
+                        <option value="">General Course Resource</option>
+                        {% for u in units %}
+                        <option value="{{ u.id }}">{{ u.unit_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-inline">
+                    <input type="text" name="description" placeholder="Short description (optional)" style="flex:1; min-width:200px;">
+                    <input type="file" name="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg,.zip">
+                    <button type="submit" class="btn btn-accent"><i class="fa-solid fa-upload"></i> Upload PDF/Material</button>
+                </div>
+            </form>
+            {% endif %}
+
+            {% for res in resources %}
+            <div class="topic-row">
+                <div>
+                    <strong><i class="fa-solid {% if res.is_pdf %}fa-file-pdf{% else %}fa-file-lines{% endif %}" style="color:#ef4444; margin-right:6px;"></i>{{ res.title }}</strong>
+                    <div class="meta">{% if res.unit %}{{ res.unit.unit_name }} • {% endif %}Uploaded by {{ res.uploaded_by.username }} on {{ res.uploaded_at|date:"d M Y" }}{% if res.description %} • {{ res.description }}{% endif %}</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <a href="{% url 'download_resource' res.id %}" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download</a>
+                    {% if can_manage %}
+                    <form method="POST" action="{% url 'delete_resource' res.id %}" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('Delete resource {{ res.title }}?');"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                    {% endif %}
+                </div>
             </div>
-            {% if log.attachment %}
-            <a href="{{ log.attachment.url }}" target="_blank" class="btn btn-outline"><i class="fa-solid fa-download"></i> Material</a>
+            {% empty %}
+            <p class="meta">No resources uploaded for this course yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- TAB 3: VIDEO LECTURES -->
+    <div id="videosTab" class="tab-panel" style="display:none;">
+        <div class="card">
+            <h2 style="font-size:18px; color:#0284c7; margin-bottom:12px;"><i class="fa-solid fa-video"></i> Course Video Lectures</h2>
+            {% if can_manage %}
+            <form method="POST" action="{% url 'upload_video' course.id %}" enctype="multipart/form-data" style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:16px; margin-bottom:16px;">
+                {% csrf_token %}
+                <strong style="font-size:14px; color:#0369a1; display:block; margin-bottom:10px;"><i class="fa-solid fa-film"></i> Upload Video File or Add Video Link</strong>
+                <div class="form-inline" style="margin-top:0;">
+                    <input type="text" name="title" placeholder="Video title (e.g. Introduction to {{ course.course_name }})" required style="flex:1; min-width:200px;">
+                    <select name="unit_id" style="min-width:160px;">
+                        <option value="">General Course Video</option>
+                        {% for u in units %}
+                        <option value="{{ u.id }}">{{ u.unit_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-inline">
+                    <input type="url" name="video_url" placeholder="External Video URL (YouTube/Drive link, optional)" style="flex:1; min-width:220px;">
+                    <input type="file" name="video_file" accept=".mp4,.webm,.mov,.mkv,.avi">
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-upload"></i> Add Video</button>
+                </div>
+            </form>
+            {% endif %}
+
+            {% if videos %}
+            <div class="video-grid">
+                {% for v in videos %}
+                <div class="video-card">
+                    <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+                        <div>
+                            <strong>{{ v.title }}</strong>
+                            <div class="meta">{{ v.uploaded_by.username }} • {{ v.uploaded_at|date:"d M Y" }}</div>
+                        </div>
+                        {% if can_manage %}
+                        <form method="POST" action="{% url 'delete_video' v.id %}" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger" style="padding:5px 9px;" onclick="return confirm('Delete video {{ v.title }}?');"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% if v.video_file %}
+                    <video controls preload="metadata">
+                        <source src="{{ v.video_file.url }}">
+                    </video>
+                    {% endif %}
+                    {% if v.video_url %}
+                    <div style="margin-top:10px;">
+                        <a href="{{ v.video_url }}" target="_blank" class="btn btn-outline"><i class="fa-solid fa-play"></i> Watch External Video</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="meta">No video lectures uploaded for this course yet.</p>
             {% endif %}
         </div>
-        {% empty %}
-        <p class="meta">No lecture logs or materials uploaded for this course yet.</p>
-        {% endfor %}
+    </div>
+
+    <!-- TAB 4: LECTURE LOGS -->
+    <div id="logsTab" class="tab-panel" style="display:none;">
+        <div class="card">
+            <h2 style="font-size:18px; color:#4f46e5; margin-bottom:12px;">Daily Lecture Logs &amp; Attachments</h2>
+            {% for log in logs %}
+            <div class="topic-row">
+                <div>
+                    <strong>{{ log.topic.topic_name }}</strong> <span class="meta">({{ log.date }} • {{ log.lectures_covered }} hrs)</span>
+                    {% if log.notes %}<p class="meta">{{ log.notes }}</p>{% endif %}
+                </div>
+                {% if log.attachment %}
+                <a href="{{ log.attachment.url }}" download class="btn btn-outline"><i class="fa-solid fa-download"></i> Download Attachment</a>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="meta">No lecture logs recorded for this course yet.</p>
+            {% endfor %}
+        </div>
     </div>
 
     {% if can_manage %}
-    <div class="card">
-        <h2 style="font-size:18px; color:#1b365d; margin-bottom:12px;">Enrolled Students ({{ enrolled_students|length }})</h2>
-        {% if request.user.is_principal_role and available_students %}
-        <form method="POST" action="{% url 'enroll_course' course.id %}" class="form-inline" style="margin-bottom:14px;">
-            {% csrf_token %}
-            <select name="student_id" required style="flex:1; min-width:220px;">
-                <option value="">Select student to enroll...</option>
-                {% for s in available_students %}
-                <option value="{{ s.id }}">{{ s.username }}{% if s.email %} ({{ s.email }}){% endif %}</option>
-                {% endfor %}
-            </select>
-            <button type="submit" class="btn btn-accent"><i class="fa-solid fa-user-plus"></i> Enroll Student</button>
-        </form>
-        {% endif %}
-
-        {% for s in enrolled_students %}
-        <div class="topic-row">
-            <span><strong>{{ s.username }}</strong>{% if s.email %} <span class="meta">({{ s.email }})</span>{% endif %}</span>
-            {% if request.user.is_principal_role %}
-            <form method="POST" action="{% url 'unenroll_student' course.id s.id %}" style="margin:0;">
+    <!-- TAB 6: ENROLLED STUDENTS -->
+    <div id="studentsTab" class="tab-panel" style="display:none;">
+        <div class="card">
+            <h2 style="font-size:18px; color:#4f46e5; margin-bottom:12px;">Enrolled Students ({{ enrolled_students|length }})</h2>
+            {% if request.user.is_principal_role and available_students %}
+            <form method="POST" action="{% url 'enroll_course' course.id %}" class="form-inline" style="margin-bottom:14px;">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-danger" onclick="return confirm('Remove {{ s.username }} from this course?');">Remove</button>
+                <select name="student_id" required style="flex:1; min-width:220px;">
+                    <option value="">Select student to enroll...</option>
+                    {% for s in available_students %}
+                    <option value="{{ s.id }}">{{ s.username }}{% if s.email %} ({{ s.email }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-accent"><i class="fa-solid fa-user-plus"></i> Enroll Student</button>
             </form>
             {% endif %}
+
+            {% for s in enrolled_students %}
+            <div class="topic-row">
+                <span><strong>{{ s.username }}</strong>{% if s.email %} <span class="meta">({{ s.email }})</span>{% endif %}</span>
+                {% if request.user.is_principal_role %}
+                <form method="POST" action="{% url 'unenroll_student' course.id s.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('Remove {{ s.username }} from this course?');">Remove</button>
+                </form>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="meta">No students enrolled in this course yet.</p>
+            {% endfor %}
         </div>
-        {% empty %}
-        <p class="meta">No students enrolled in this course yet.</p>
-        {% endfor %}
     </div>
     {% endif %}
 </div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showTab(panelId, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(panelId).style.display = 'block';
+    btn.classList.add('active');
+}
+
+function toggleUnit(bodyId) {
+    const el = document.getElementById(bodyId);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function filterTopics() {
+    const q = document.getElementById('topicSearch').value.toLowerCase();
+    document.querySelectorAll('.topic-row[data-topic-name]').forEach(row => {
+        const name = row.getAttribute('data-topic-name') || '';
+        row.style.display = name.includes(q) ? 'flex' : 'none';
+    });
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2400);
+}
+
+function toggleTopicAjax(topicId, btn) {
+    fetch(`/topic/toggle/${topicId}/`, {
+        method: 'GET',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const textEl = document.getElementById(`topic-text-${topicId}`);
+            if (data.is_completed) {
+                btn.className = 'btn btn-accent';
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Completed';
+                textEl.style.textDecoration = 'line-through';
+                textEl.style.color = '#64748b';
+            } else {
+                btn.className = 'btn btn-outline';
+                btn.innerHTML = 'Mark Done';
+                textEl.style.textDecoration = 'none';
+                textEl.style.color = '#1e293b';
+            }
+            document.getElementById('coursePct').textContent = `${data.completion_percentage}%`;
+            document.getElementById('courseProgressBar').style.width = `${data.completion_percentage}%`;
+            document.getElementById('courseCounts').textContent = `${data.completed_topics}/${data.total_topics}`;
+            const unitBadge = document.getElementById(`unit-pct-${data.unit_id}`);
+            if (unitBadge) unitBadge.textContent = `${data.unit_completion_percentage}%`;
+            showToast(data.is_completed ? 'Topic marked as completed.' : 'Topic marked as pending.');
+        }
+    })
+    .catch(() => {
+        window.location.href = `/topic/toggle/${topicId}/`;
+    });
+}
+</script>
 </body>
 </html>
-

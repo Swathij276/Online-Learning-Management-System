@@ -13,4 +13,12 @@ urlpatterns = [
 
     # Complaint System
     path('complaint/', views.submit_complaint, name='submit_complaint'),
+
+    # Student Doubts (Ask Faculty) & AI Academic Assistant
+    path('doubts/', views.doubts_portal, name='doubts_portal'),
+    path('doubts/<int:doubt_id>/answer/', views.answer_doubt, name='answer_doubt'),
+    path('ai-assistant/', views.ai_assistant, name='ai_assistant'),
+    path('ai-assistant/ask/', views.ai_assistant_ask, name='ai_assistant_ask'),
+    path('ai-assistant/conversations/', views.ai_conversations, name='ai_conversations'),
+    path('ai-assistant/conversations/<int:conv_id>/', views.ai_conversation_detail, name='ai_conversation_detail'),
 ]

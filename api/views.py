@@ -17,6 +17,9 @@ from progress.views import (
     MAX_UPLOAD_SIZE,
     can_chat,
     get_chat_contacts,
+    handle_ai_ask,
+    handle_ai_conversation_detail,
+    handle_ai_conversations,
 )
 from report.views import download_csv_report, download_pdf_report
 
@@ -901,4 +904,28 @@ def api_report_download_csv(request):
     if request.method != 'GET':
         return json_error('Method not allowed.', status=405)
     return download_csv_report(request)
+
+
+# ==============================
+# AI ACADEMIC ASSISTANT
+# ==============================
+@api_auth_required
+def api_ai_conversations(request):
+    if request.method != 'GET':
+        return json_error('Method not allowed.', status=405)
+    return handle_ai_conversations(request)
+
+
+@api_auth_required
+def api_ai_conversation_detail(request, conv_id):
+    if request.method not in ('GET', 'DELETE'):
+        return json_error('Method not allowed.', status=405)
+    return handle_ai_conversation_detail(request, conv_id)
+
+
+@api_auth_required
+def api_ai_ask(request):
+    if request.method != 'POST':
+        return json_error('Method not allowed.', status=405)
+    return handle_ai_ask(request)
 

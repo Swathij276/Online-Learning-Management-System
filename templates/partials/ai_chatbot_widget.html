@@ -1,0 +1,90 @@
+<!-- Floating AI Assistant Chatbot Widget -->
+<style>
+    .ai-fab {
+        position: fixed; bottom: 24px; right: 24px; z-index: 999;
+        background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #fff;
+        border: none; border-radius: 50px; padding: 13px 20px; font-weight: 600;
+        font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+        box-shadow: 0 10px 25px rgba(79, 70, 229, 0.35);
+    }
+    .ai-drawer {
+        position: fixed; bottom: 86px; right: 24px; width: 350px; max-width: calc(100vw - 32px);
+        height: 440px; background: #fff; border-radius: 18px; border: 1px solid #e2e8f0;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18); z-index: 999;
+        display: none; flex-direction: column; overflow: hidden;
+    }
+    .ai-drawer-head {
+        background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #fff;
+        padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .ai-drawer-msgs { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #f8fafc; }
+    .ai-bubble { max-width: 85%; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+    .ai-bubble.user { align-self: flex-end; background: #4f46e5; color: #fff; }
+    .ai-bubble.bot { align-self: flex-start; background: #fff; color: #1e293b; border: 1px solid #e2e8f0; }
+    .ai-drawer-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e2e8f0; background: #fff; }
+    .ai-drawer-form input { flex: 1; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; outline: none; }
+    .ai-drawer-form button { background: #4f46e5; color: #fff; border: none; border-radius: 10px; padding: 0 14px; cursor: pointer; font-weight: 600; }
+</style>
+
+<button type="button" class="ai-fab" onclick="toggleAiDrawer()">
+    <i class="fa-solid fa-robot"></i> AI Assistant
+</button>
+
+<div class="ai-drawer" id="aiDrawer">
+    <div class="ai-drawer-head">
+        <span style="font-weight:600; font-size:14px;"><i class="fa-solid fa-robot"></i> Syllabus AI Assistant</span>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <a href="{% url 'ai_assistant' %}" style="color:#fff; font-size:12px; text-decoration:underline;">Full View</a>
+            <button type="button" onclick="toggleAiDrawer()" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer;">&times;</button>
+        </div>
+    </div>
+    <div class="ai-drawer-msgs" id="aiDrawerMsgs">
+        <div class="ai-bubble bot">Hi! Ask me about any course (Gen AI, MAD, Data Analytics, MERN Full Stack, Node.js), syllabus progress, PDFs, or doubts.</div>
+    </div>
+    <form class="ai-drawer-form" id="aiDrawerForm">
+        {% csrf_token %}
+        <input type="text" id="aiDrawerInput" placeholder="Ask a question..." autocomplete="off" required>
+        <button type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+</div>
+
+<script>
+function toggleAiDrawer() {
+    const d = document.getElementById('aiDrawer');
+    d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+}
+document.getElementById('aiDrawerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const input = document.getElementById('aiDrawerInput');
+    const msgs = document.getElementById('aiDrawerMsgs');
+    const q = input.value.trim();
+    if (!q) return;
+
+    const uDiv = document.createElement('div');
+    uDiv.className = 'ai-bubble user';
+    uDiv.textContent = q;
+    msgs.appendChild(uDiv);
+    input.value = '';
+
+    const bDiv = document.createElement('div');
+    bDiv.className = 'ai-bubble bot';
+    bDiv.textContent = 'Thinking...';
+    msgs.appendChild(bDiv);
+    msgs.scrollTop = msgs.scrollHeight;
+
+    try {
+        const csrf = document.querySelector('#aiDrawerForm [name=csrfmiddlewaretoken]').value;
+        const res = await fetch('{% url "ai_assistant_ask" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ question: q })
+        });
+        const data = await res.json();
+        bDiv.textContent = data.success ? data.answer : (data.error || 'Error');
+    } catch (err) {
+        bDiv.textContent = 'Connection error.';
+    }
+    msgs.scrollTop = msgs.scrollHeight;
+});
+</script>
+

@@ -8,24 +8,28 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body { background: #f8f9fa; color: #1e293b; min-height: 100vh; padding: 28px 20px; }
-        .container { max-width: 1120px; margin: auto; }
+        body { background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 50%, #ecfdf5 100%); color: #1e293b; min-height: 100vh; padding: 28px 20px; }
+        .container { max-width: 1140px; margin: auto; }
         .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
-        .topbar h1 { font-size: 24px; color: #1b365d; }
+        .topbar h1 { font-size: 26px; color: #312e81; }
         .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
-        .btn-primary { background: #1b365d; color: #fff; }
-        .btn-accent { background: #4a8b71; color: #fff; }
-        .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
+        .btn-primary { background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #fff; }
+        .btn-accent { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+        .btn-outline { background: #fff; color: #4f46e5; border: 1px solid #c7d2fe; }
         .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
-        .filters input, .filters select { padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; }
+        .filters input, .filters select { padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; background: #fff; }
         .filters input { flex: 1; min-width: 220px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
-        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-        .card h3 { font-size: 17px; color: #1e293b; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05); }
+        .card-banner { padding: 14px 18px; color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; justify-content: space-between; align-items: center; }
+        .card:nth-child(5n+2) .card-banner { background: linear-gradient(135deg, #059669, #14b8a6); }
+        .card:nth-child(5n+3) .card-banner { background: linear-gradient(135deg, #0284c7, #06b6d4); }
+        .card:nth-child(5n+4) .card-banner { background: linear-gradient(135deg, #d97706, #f59e0b); }
+        .card:nth-child(5n+5) .card-banner { background: linear-gradient(135deg, #db2777, #ec4899); }
+        .card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
         .meta { font-size: 13px; color: #64748b; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #ebf0f5; color: #1b365d; }
-        .progress-bg { height: 8px; background: #ebf0f5; border-radius: 6px; overflow: hidden; }
-        .progress-fill { height: 100%; background: #4a8b71; }
+        .progress-bg { height: 8px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #0ea5e9); }
         .empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 40px; text-align: center; color: #64748b; }
     </style>
 </head>
@@ -34,57 +38,66 @@
     <div class="topbar">
         <div>
             <h1>My Assigned Courses</h1>
-            <p class="meta">Manage syllabus units, topics, enrolled students, and lecture materials for your courses.</p>
+            <p class="meta">Upload PDFs, video lectures, and manage syllabus topics for each course.</p>
         </div>
-        <div style="display:flex; gap:10px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{% url 'ai_assistant' %}" class="btn btn-outline"><i class="fa-solid fa-robot"></i> AI Assistant</a>
             <a href="{% url 'add_progress' %}" class="btn btn-accent"><i class="fa-solid fa-plus"></i> Log Lecture</a>
             <a href="{% url 'teacher_dashboard' %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
         </div>
     </div>
 
     <form method="GET" class="filters">
-        <input type="text" name="q" value="{{ query }}" placeholder="Search by course name, code, class, or semester...">
+        <input type="text" id="liveCourseSearch" name="q" value="{{ query }}" placeholder="Search assigned courses (Gen AI, MAD, Data Analytics, MERN, Node.js...)" onkeyup="liveFilter()">
         <select name="status">
             <option value="">All Status</option>
             <option value="ontrack" {% if status_filter == 'ontrack' %}selected{% endif %}>On Track (50%+)</option>
             <option value="behind" {% if status_filter == 'behind' %}selected{% endif %}>Behind Schedule (&lt;50%)</option>
         </select>
-        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Filter</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Search</button>
     </form>
 
     {% if course_cards %}
     <div class="grid">
         {% for item in course_cards %}
-        <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="badge">{% if item.course.course_code %}{{ item.course.course_code }}{% else %}{{ item.course.class_name }}{% endif %}</span>
-                {% if item.behind %}
-                <span class="badge" style="background:#fef3c7; color:#b45309;">Behind</span>
-                {% else %}
-                <span class="badge" style="background:#e8f3ee; color:#4a8b71;">On Track</span>
-                {% endif %}
+        <div class="card searchable-course" data-search="{{ item.course.course_name|lower }} {{ item.course.course_code|lower }} {{ item.course.class_name|lower }}">
+            <div class="card-banner">
+                <span style="font-size:12px; font-weight:700;">{% if item.course.course_code %}{{ item.course.course_code }}{% else %}{{ item.course.class_name }}{% endif %}</span>
+                <span style="font-size:11px; background:rgba(255,255,255,0.25); padding:2px 8px; border-radius:8px;">
+                    {% if item.behind %}Behind{% else %}On Track{% endif %}
+                </span>
             </div>
-            <h3>{{ item.course.course_name }}</h3>
-            <p class="meta">{{ item.course.class_name }}{% if item.course.semester %} • {{ item.course.semester }}{% endif %} • {{ item.enrolled_count }} students</p>
-            <div style="display:flex; justify-content:space-between; font-size:12px; color:#475569;">
-                <span>{{ item.completed_topics }}/{{ item.total_topics }} topics</span>
-                <strong>{{ item.completion }}%</strong>
-            </div>
-            <div class="progress-bg"><div class="progress-fill" style="width:{{ item.completion }}%;"></div></div>
-            <div style="display:flex; gap:8px; margin-top:6px;">
-                <a href="{% url 'course_detail' item.course.id %}" class="btn btn-primary" style="flex:1; justify-content:center;">Manage Course</a>
+            <div class="card-body">
+                <h3>{{ item.course.course_name }}</h3>
+                <p class="meta">{{ item.course.class_name }}{% if item.course.semester %} • {{ item.course.semester }}{% endif %} • {{ item.enrolled_count }} students</p>
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:#475569;">
+                    <span>{{ item.completed_topics }}/{{ item.total_topics }} topics</span>
+                    <strong>{{ item.completion }}%</strong>
+                </div>
+                <div class="progress-bg"><div class="progress-fill" style="width:{{ item.completion }}%;"></div></div>
+                <a href="{% url 'course_detail' item.course.id %}" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:auto;">
+                    Manage PDFs &amp; Videos
+                </a>
             </div>
         </div>
         {% endfor %}
     </div>
     {% else %}
     <div class="empty">
-        <i class="fa-solid fa-chalkboard" style="font-size:34px; margin-bottom:10px; color:#1b365d;"></i>
         <h3>No Assigned Courses</h3>
         <p>You do not have any courses assigned yet. Contact the Principal to assign courses to your account.</p>
     </div>
     {% endif %}
 </div>
+
+<script>
+function liveFilter() {
+    const q = document.getElementById('liveCourseSearch').value.toLowerCase();
+    document.querySelectorAll('.searchable-course').forEach(card => {
+        const txt = card.getAttribute('data-search') || '';
+        card.style.display = txt.includes(q) ? 'flex' : 'none';
+    });
+}
+</script>
 </body>
 </html>
-

@@ -1,12 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syllabus_tracker/app/app.dart';
+import 'package:syllabus_tracker/app/theme/app_theme.dart';
 import 'package:syllabus_tracker/core/constants/api_config.dart';
 import 'package:syllabus_tracker/core/network/providers.dart';
 import 'package:syllabus_tracker/core/storage/preferences_service.dart';
 import 'package:syllabus_tracker/core/storage/secure_storage_service.dart';
 import 'package:syllabus_tracker/features/auth/domain/user_model.dart';
+import 'package:syllabus_tracker/features/profile/presentation/profile_screen.dart';
 import 'package:syllabus_tracker/features/subjects/domain/course_models.dart';
 
 class _FakeSecureStorage extends SecureStorageService {
@@ -119,5 +122,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sign In to Continue'), findsOneWidget);
+  });
+
+  testWidgets('ProfileScreen renders Sign Out / Logout button without ink key error', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final fakeStorage = _FakeSecureStorage();
+    await fakeStorage.saveTokens(accessToken: 'tok', refreshToken: 'ref');
+    await fakeStorage.saveUserJson({
+      'id': 1,
+      'username': 'stu1',
+      'email': 'stu1@edu.test',
+      'role': 'Student',
+      'user_type': 'student',
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          preferencesServiceProvider.overrideWithValue(PreferencesService(prefs)),
+          secureStorageProvider.overrideWithValue(fakeStorage),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const ProfileScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.scrollUntilVisible(find.text('Sign Out / Logout'), 200);
+    expect(find.text('Sign Out / Logout'), findsOneWidget);
   });
 }

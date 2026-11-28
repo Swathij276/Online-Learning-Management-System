@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Materials — Syllabus Tracker</title>
+    <title>Course Materials &amp; Resources — Syllabus Tracker</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -13,23 +13,50 @@
         .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
         .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
         .btn-primary { background: #1b365d; color: #fff; }
+        .btn-accent { background: #4a8b71; color: #fff; }
+        .btn-danger { background: #dc2626; color: #fff; }
         .btn-outline { background: #fff; color: #1b365d; border: 1px solid #cbd5e1; }
         .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .upload-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 20px; }
         .meta { font-size: 13px; color: #64748b; }
-        .empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 40px; text-align: center; color: #64748b; }
+        .empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 36px; text-align: center; color: #64748b; }
+        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; background: #dcfce7; color: #166534; }
+        .section-title { font-size: 17px; font-weight: 600; color: #1b365d; margin: 18px 0 10px; }
     </style>
 </head>
 <body>
 <div class="container">
     <div class="topbar">
         <div>
-            <h1 style="font-size:24px; color:#1b365d;">Course Materials</h1>
-            <p class="meta">Download lecture notes, presentations, and study documents.</p>
+            <h1 style="font-size:24px; color:#1b365d;">Course Materials &amp; PDFs</h1>
+            <p class="meta">Download lecture notes, PDFs, presentations, and study documents.</p>
         </div>
         <a href="{% url 'home' %}" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
     </div>
 
-    <form method="GET" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+    {% for message in messages %}
+    <div class="alert">{{ message }}</div>
+    {% endfor %}
+
+    {% if can_upload and courses %}
+    <div class="upload-box">
+        <strong style="display:block; margin-bottom:10px; color:#1b365d;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload New Course Resource</strong>
+        <form id="quickUploadForm" method="POST" enctype="multipart/form-data" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'course_materials' %}">
+            <select id="uploadCourseSelect" required style="padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff;" onchange="updateUploadAction()">
+                {% for c in courses %}
+                <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.course_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="title" placeholder="Resource title (e.g. Module 1 Notes)" required style="flex:1; min-width:180px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+            <input type="file" name="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg,.zip">
+            <button type="submit" class="btn btn-accent"><i class="fa-solid fa-upload"></i> Upload</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <form method="GET" style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
         <select name="course_id" style="padding:10px 14px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; min-width:240px;">
             <option value="">All Accessible Courses</option>
             {% for c in courses %}
@@ -39,6 +66,32 @@
         <button type="submit" class="btn btn-primary">Filter</button>
     </form>
 
+    <div class="section-title">Uploaded Course Resources ({{ resources|length }})</div>
+    {% for res in resources %}
+    <div class="card">
+        <div>
+            <strong><i class="fa-solid {% if res.is_pdf %}fa-file-pdf{% else %}fa-file-lines{% endif %}" style="color:#dc2626; margin-right:6px;"></i>{{ res.title }}</strong>
+            <div class="meta">{{ res.course.course_name }}{% if res.unit %} • {{ res.unit.unit_name }}{% endif %} • Uploaded by {{ res.uploaded_by.username }} ({{ res.uploaded_at|date:"d M Y" }})</div>
+            {% if res.description %}<p class="meta" style="margin-top:4px;">{{ res.description }}</p>{% endif %}
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <a href="{% url 'download_resource' res.id %}" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download</a>
+            {% if can_upload %}
+            <form method="POST" action="{% url 'delete_resource' res.id %}" style="margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'course_materials' %}">
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Delete resource {{ res.title }}?');"><i class="fa-solid fa-trash"></i></button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty">
+        <p>No course resources uploaded yet.</p>
+    </div>
+    {% endfor %}
+
+    <div class="section-title">Lecture Attachments ({{ materials|length }})</div>
     {% for item in materials %}
     <div class="card">
         <div>
@@ -46,16 +99,24 @@
             <div class="meta">{{ item.topic.unit.course.course_name }} • {{ item.date }} • Uploaded by {{ item.teacher.username }}</div>
             {% if item.notes %}<p class="meta" style="margin-top:4px;">{{ item.notes }}</p>{% endif %}
         </div>
-        <a href="{{ item.attachment.url }}" target="_blank" class="btn btn-outline"><i class="fa-solid fa-download"></i> Download</a>
+        <a href="{{ item.attachment.url }}" download class="btn btn-outline"><i class="fa-solid fa-download"></i> Download</a>
     </div>
     {% empty %}
     <div class="empty">
-        <i class="fa-solid fa-folder-open" style="font-size:32px; margin-bottom:10px; color:#1b365d;"></i>
-        <h3>No Course Materials Yet</h3>
-        <p>Study materials uploaded by faculty will appear here.</p>
+        <p>No lecture attachments available yet.</p>
     </div>
     {% endfor %}
 </div>
+
+<script>
+function updateUploadAction() {
+    const sel = document.getElementById('uploadCourseSelect');
+    const form = document.getElementById('quickUploadForm');
+    if (sel && form && sel.value) {
+        form.action = `/courses/${sel.value}/resources/upload/`;
+    }
+}
+updateUploadAction();
+</script>
 </body>
 </html>
-

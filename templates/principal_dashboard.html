@@ -270,8 +270,16 @@
 <div class="main">
     <div class="topbar">
         <h1>Welcome, Principal 👋</h1>
-        <div class="admin-badge">
-            <i class="fa-solid fa-shield-halved"></i> Institutional Administrator
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div class="admin-badge">
+                <i class="fa-solid fa-shield-halved"></i> Institutional Administrator
+            </div>
+            <form method="POST" action="{% url 'logout' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:9px 14px; border-radius:12px; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                </button>
+            </form>
         </div>
     </div>
 

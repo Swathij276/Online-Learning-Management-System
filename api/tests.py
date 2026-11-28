@@ -221,3 +221,63 @@ class ApiEndpointsTest(TestCase):
         )
         self.assertEqual(forbidden.status_code, 403)
 
+    def test_ai_assistant_jwt_endpoints_and_isolation(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        Enrollment.objects.get_or_create(student=self.student, course=self.course)
+        s_token = self._login('student1')
+        t_token = self._login('teacher1')
+
+        # Unauthenticated request rejected
+        unauth = self.client.get('/api/v1/ai/conversations/')
+        self.assertEqual(unauth.status_code, 401)
+
+        # Student asks AI assistant via JWT API
+        ask_res = self.client.post(
+            '/api/v1/ai/ask/',
+            data=json.dumps({
+                'question': 'Explain Binary Search Trees',
+                'mode': 'learn',
+                'course_id': self.course.id,
+            }),
+            content_type='application/json',
+            **self._auth_headers(s_token),
+        )
+        self.assertEqual(ask_res.status_code, 200)
+        body = ask_res.json()
+        self.assertTrue(body['success'])
+        conv_id = body['conversation']['id']
+
+        # Quiz mode via JWT API
+        quiz_res = self.client.post(
+            '/api/v1/ai/ask/',
+            data=json.dumps({
+                'question': 'Binary Search Trees',
+                'mode': 'quiz',
+                'difficulty': 'easy',
+                'conversation_id': conv_id,
+            }),
+            content_type='application/json',
+            **self._auth_headers(s_token),
+        )
+        self.assertEqual(quiz_res.status_code, 200)
+        self.assertIsNotNone(quiz_res.json()['message'].get('metadata', {}).get('quiz_data'))
+
+        # Student lists conversations
+        list_res = self.client.get('/api/v1/ai/conversations/', **self._auth_headers(s_token))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertEqual(len(list_res.json()['conversations']), 1)
+
+        # Teacher cannot access student's conversation
+        iso_res = self.client.get(
+            f'/api/v1/ai/conversations/{conv_id}/', **self._auth_headers(t_token)
+        )
+        self.assertEqual(iso_res.status_code, 404)
+
+        # Student can delete their own conversation
+        del_res = self.client.delete(
+            f'/api/v1/ai/conversations/{conv_id}/', **self._auth_headers(s_token)
+        )
+        self.assertEqual(del_res.status_code, 200)
+
