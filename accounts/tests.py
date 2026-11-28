@@ -58,6 +58,32 @@ class AccountsModelAndAuthTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertRedirects(response, reverse('principal_dashboard'))
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_existing_superuser_login_and_session(self):
+        su = CustomUser.objects.create_superuser(
+            username='railway_admin',
+            email='admin@edu.test',
+            password='SuperPassword123!',
+        )
+        self.assertTrue(su.is_principal_role)
+        self.assertFalse(su.is_teacher_role)
+
+        res = self.client.post(reverse('login'), {
+            'username': 'railway_admin',
+            'password': 'SuperPassword123!',
+        })
+        self.assertEqual(res.status_code, 302)
+        self.assertRedirects(res, reverse('principal_dashboard'))
+        self.assertEqual(str(self.client.session.get('_auth_user_id')), str(su.id))
+
+        # Also works via /admin-login/
+        self.client.logout()
+        res_admin = self.client.post(reverse('admin_login'), {
+            'username': 'railway_admin',
+            'password': 'SuperPassword123!',
+        })
+        self.assertRedirects(res_admin, reverse('principal_dashboard'))
 
     def test_invalid_login_credentials(self):
         # Nonexistent username

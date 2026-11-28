@@ -58,8 +58,8 @@ def _authenticate_portal_user(request, username, password, required_role=None):
             return None, 'Invalid Student credentials.'
 
         return user, None
-    except DatabaseError:
-        logger.warning('Database error during login authentication.')
+    except DatabaseError as exc:
+        logger.exception('Database error during login authentication (%s): %s', exc.__class__.__name__, exc)
         return None, 'Unable to process your login right now. Please try again later.'
 
 
@@ -70,8 +70,8 @@ def _complete_login(request, user):
             logout(request)
         login(request, user)
         return None
-    except DatabaseError:
-        logger.warning('Database error while creating login session.')
+    except DatabaseError as exc:
+        logger.exception('Database error while creating login session (%s): %s', exc.__class__.__name__, exc)
         return 'Unable to process your login right now. Please try again later.'
 
 

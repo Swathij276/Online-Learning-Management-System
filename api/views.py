@@ -1,3 +1,4 @@
+import logging
 import os
 from datetime import date, timedelta
 
@@ -44,6 +45,7 @@ from .serializers import (
 )
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 # ==============================
@@ -106,7 +108,8 @@ def api_login(request):
                 status=401,
                 code='incorrect_password',
             )
-    except DatabaseError:
+    except DatabaseError as exc:
+        logger.exception('Database error during API login (%s): %s', exc.__class__.__name__, exc)
         return json_error(
             'Unable to process your login right now. Please try again later.',
             status=503,
