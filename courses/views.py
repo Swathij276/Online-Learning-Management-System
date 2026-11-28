@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import principal_required, student_required, teacher_required
@@ -20,6 +21,16 @@ ALLOWED_VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov', '.mkv', '.avi'}
 MAX_VIDEO_SIZE = 50 * 1024 * 1024  # 50 MB
 
 User = get_user_model()
+
+
+def _safe_redirect_target(request, next_url, fallback):
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect(fallback)
 
 
 def _user_can_view_course(user, course):
@@ -633,16 +644,16 @@ def upload_resource(request, course_id):
 
     if not title or not uploaded_file:
         messages.error(request, "Resource title and file are required.")
-        return redirect(request.POST.get('next') or 'course_detail', course_id=course.id) if not request.POST.get('next') else redirect(request.POST.get('next'))
+        return _safe_redirect_target(request, request.POST.get('next'), f'/courses/{course.id}/')
 
     if uploaded_file.size > MAX_UPLOAD_SIZE:
         messages.error(request, "File size exceeds the 10 MB limit.")
-        return redirect(request.POST.get('next') or f'/courses/{course.id}/')
+        return _safe_redirect_target(request, request.POST.get('next'), f'/courses/{course.id}/')
 
     ext = os.path.splitext(uploaded_file.name)[1].lower()
     if ext not in ALLOWED_ATTACHMENT_EXTENSIONS:
         messages.error(request, f"File format '{ext}' is not supported.")
-        return redirect(request.POST.get('next') or f'/courses/{course.id}/')
+        return _safe_redirect_target(request, request.POST.get('next'), f'/courses/{course.id}/')
 
     unit = None
     if unit_id.isdigit():
@@ -657,10 +668,7 @@ def upload_resource(request, course_id):
         file=uploaded_file,
     )
     messages.success(request, f"Resource '{title}' uploaded successfully.")
-    next_url = request.POST.get('next')
-    if next_url:
-        return redirect(next_url)
-    return redirect('course_detail', course_id=course.id)
+    return _safe_redirect_target(request, request.POST.get('next'), f'/courses/{course.id}/')
 
 
 @login_required
@@ -680,10 +688,7 @@ def delete_resource(request, resource_id):
             pass
     resource.delete()
     messages.success(request, f"Resource '{title}' deleted.")
-    next_url = request.POST.get('next')
-    if next_url:
-        return redirect(next_url)
-    return redirect('course_detail', course_id=course.id)
+    return _safe_redirect_target(request, request.POST.get('next'), f'/courses/{course.id}/')
 
 
 @login_required
@@ -693,7 +698,7 @@ def download_resource(request, resource_id):
         messages.error(request, "You do not have access to download this resource.")
         return redirect('home')
 
-    if not resource.file:
+    if not resource.file or not resource.file.storage.exists(resource.file.name):
         raise Http404("File not found.")
 
     return FileResponse(

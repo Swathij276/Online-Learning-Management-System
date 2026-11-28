@@ -23,17 +23,19 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured('SECRET_KEY environment variable must be set in production.')
 
-ALLOWED_HOSTS = os.getenv(
-    'ALLOWED_HOSTS',
-    '127.0.0.1,localhost,10.0.2.2,.onrender.com'
-).split(',')
+ALLOWED_HOSTS = [
+    h.strip() for h in os.getenv(
+        'ALLOWED_HOSTS',
+        '127.0.0.1,localhost,10.0.2.2,.up.railway.app,.onrender.com'
+    ).split(',') if h.strip()
+]
 if DEBUG and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('*')
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip() for origin in os.getenv(
         'CSRF_TRUSTED_ORIGINS',
-        'https://syllabus-tracker-l115.onrender.com,http://127.0.0.1,http://localhost'
+        'https://*.up.railway.app,https://syllabus-tracker-l115.onrender.com,http://127.0.0.1,http://localhost'
     ).split(',') if origin.strip()
 ]
 
@@ -136,9 +138,9 @@ USE_TZ = True
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.CustomUser'
 
-# Media Files
+# Media Files (set MEDIA_ROOT=/app/media when mounting a Railway persistent Volume)
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+MEDIA_ROOT = os.getenv('MEDIA_ROOT', os.path.join(BASE_DIR, 'media'))
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
@@ -174,3 +176,24 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {
+            'format': '[{levelname}] {asctime} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': os.getenv('LOG_LEVEL', 'INFO'),
+    },
+}

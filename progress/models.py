@@ -141,6 +141,7 @@ class AIConversation(models.Model):
         ('doubt_solver', 'Doubt Solver'),
         ('notes_summarizer', 'Notes Summarizer'),
         ('assignment', 'Assignment Assistant'),
+        ('flashcards', 'Flashcards'),
     ]
 
     user = models.ForeignKey(

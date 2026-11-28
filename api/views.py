@@ -801,6 +801,11 @@ def api_principal_users(request):
         if User.objects.filter(username=username).exists():
             return json_error(f"User '{username}' already exists.", status=400)
 
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return json_error(' '.join(exc.messages), status=400)
+
         user = User.objects.create_user(
             username=username,
             password=password,

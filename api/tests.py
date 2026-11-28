@@ -281,3 +281,17 @@ class ApiEndpointsTest(TestCase):
         )
         self.assertEqual(del_res.status_code, 200)
 
+    def test_healthz_and_principal_weak_password_rejected(self):
+        hz = self.client.get('/healthz/')
+        self.assertEqual(hz.status_code, 200)
+        self.assertEqual(hz.json()['status'], 'ok')
+
+        p_token = self._login('principal1')
+        weak_res = self.client.post(
+            '/api/v1/principal/users/',
+            data=json.dumps({'username': 'weak_user', 'password': '123', 'role': 'Student'}),
+            content_type='application/json',
+            **self._auth_headers(p_token),
+        )
+        self.assertEqual(weak_res.status_code, 400)
+
