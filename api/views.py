@@ -5,6 +5,7 @@ import jwt
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_date
@@ -63,18 +64,54 @@ def api_login(request):
     if not identifier or not password:
         return json_error('Please enter both username/email and password.', status=400)
 
-    username = identifier
-    if '@' in identifier:
-        matched = User.objects.filter(email__iexact=identifier).first()
-        if matched:
-            username = matched.username
+    try:
+        existing = None
+        if '@' in identifier:
+            existing = User.objects.filter(email__iexact=identifier).first()
+        if existing is None:
+            existing = User.objects.filter(username=identifier).first()
 
-    user = authenticate(request, username=username, password=password)
-    if user is None:
-        return json_error('Invalid username or password.', status=401, code='invalid_credentials')
+        if existing is None:
+            return json_error(
+                'Account not found. Please register or contact your administrator.',
+                status=401,
+                code='user_not_found',
+            )
 
-    if not user.is_active:
-        return json_error('This account is disabled.', status=403, code='account_disabled')
+        if not existing.check_password(password):
+            return json_error(
+                'Incorrect password. Please try again.',
+                status=401,
+                code='incorrect_password',
+            )
+
+        if not existing.is_active:
+            return json_error(
+                'Your account is inactive. Contact the administrator.',
+                status=403,
+                code='account_disabled',
+            )
+
+        if existing.is_teacher_role and not existing.is_approved:
+            return json_error(
+                'Your teacher account is awaiting approval.',
+                status=403,
+                code='pending_approval',
+            )
+
+        user = authenticate(request, username=existing.username, password=password)
+        if user is None:
+            return json_error(
+                'Incorrect password. Please try again.',
+                status=401,
+                code='incorrect_password',
+            )
+    except DatabaseError:
+        return json_error(
+            'Unable to process your login right now. Please try again later.',
+            status=503,
+            code='service_unavailable',
+        )
 
     return json_success(
         data={

@@ -60,12 +60,206 @@ class AccountsModelAndAuthTests(TestCase):
         self.assertRedirects(response, reverse('principal_dashboard'))
 
     def test_invalid_login_credentials(self):
+        # Nonexistent username
         response = self.client.post(reverse('login'), {
             'username': 'non_existent_user',
             'password': 'WrongPassword'
         })
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Invalid username or password')
+        self.assertContains(response, 'Account not found. Please register or contact your administrator.')
+
+        # Existing username with incorrect password
+        wrong_pw = self.client.post(reverse('login'), {
+            'username': 'student_test',
+            'password': 'WrongPassword!'
+        })
+        self.assertEqual(wrong_pw.status_code, 200)
+        self.assertContains(wrong_pw, 'Incorrect password. Please try again.')
+
+        # Inactive user with correct password
+        self.student.is_active = False
+        self.student.save(update_fields=['is_active'])
+        inactive_res = self.client.post(reverse('login'), {
+            'username': 'student_test',
+            'password': 'Password123!'
+        })
+        self.assertEqual(inactive_res.status_code, 200)
+        self.assertContains(inactive_res, 'Your account is inactive. Contact the administrator.')
+        self.student.is_active = True
+        self.student.save(update_fields=['is_active'])
+
+        # Role-specific portal with wrong role does not leak privileged status
+        role_mismatch = self.client.post(reverse('admin_login'), {
+            'username': 'student_test',
+            'password': 'Password123!'
+        })
+        self.assertEqual(role_mismatch.status_code, 200)
+        self.assertContains(role_mismatch, 'Invalid Principal / Admin credentials.')
+
+    def test_student_registration_and_login_redirect(self):
+        reg_page = self.client.get(reverse('register'))
+        self.assertEqual(reg_page.status_code, 200)
+
+        res = self.client.post(reverse('register'), {
+            'full_name': 'Alice Johnson',
+            'username': 'alice_stu',
+            'email': 'alice@edu.test',
+            'role': 'Student',
+            'student_id': 'USN2026001',
+            'department': 'MCA',
+            'semester': 'Sem 2',
+            'password': 'StrongPassword123!',
+            'confirm_password': 'StrongPassword123!',
+        })
+        self.assertEqual(res.status_code, 302)
+        self.assertRedirects(res, reverse('login'))
+
+        created = CustomUser.objects.get(username='alice_stu')
+        self.assertTrue(created.is_student_role)
+        self.assertTrue(created.is_approved)
+        self.assertEqual(created.student_id, 'USN2026001')
+
+        login_res = self.client.post(reverse('login'), {
+            'username': 'alice_stu',
+            'password': 'StrongPassword123!',
+        })
+        self.assertRedirects(login_res, reverse('student_dashboard'))
+
+    def test_teacher_registration_pending_and_approval_workflow(self):
+        res = self.client.post(reverse('register'), {
+            'full_name': 'Dr. Alan Turing',
+            'username': 'alan_prof',
+            'email': 'alan@edu.test',
+            'role': 'Teacher',
+            'employee_id': 'EMP202601',
+            'department': 'Computer Science',
+            'designation': 'Associate Professor',
+            'password': 'StrongPassword123!',
+            'confirm_password': 'StrongPassword123!',
+        })
+        self.assertEqual(res.status_code, 302)
+        teacher = CustomUser.objects.get(username='alan_prof')
+        self.assertTrue(teacher.is_teacher_role)
+        self.assertFalse(teacher.is_approved)
+
+        # Pending teacher cannot log in yet
+        pending_login = self.client.post(reverse('login'), {
+            'username': 'alan_prof',
+            'password': 'StrongPassword123!',
+        })
+        self.assertEqual(pending_login.status_code, 200)
+        self.assertContains(pending_login, 'Your teacher account is awaiting approval.')
+
+        # Student cannot approve teachers
+        self.client.login(username='student_test', password='Password123!')
+        denied_approve = self.client.post(reverse('approve_teacher', args=[teacher.id]))
+        self.assertEqual(denied_approve.status_code, 302)
+        teacher.refresh_from_db()
+        self.assertFalse(teacher.is_approved)
+
+        # Principal approves teacher
+        self.client.login(username='principal_test', password='Password123!')
+        ok_approve = self.client.post(reverse('approve_teacher', args=[teacher.id]))
+        self.assertEqual(ok_approve.status_code, 302)
+        teacher.refresh_from_db()
+        self.assertTrue(teacher.is_approved)
+
+        # Approved teacher can now log in and reach teacher_dashboard
+        self.client.logout()
+        approved_login = self.client.post(reverse('login'), {
+            'username': 'alan_prof',
+            'password': 'StrongPassword123!',
+        })
+        self.assertRedirects(approved_login, reverse('teacher_dashboard'))
+
+    def test_registration_validation_and_privilege_escalation_blocked(self):
+        # Privilege escalation via manipulated role blocked
+        for bad_role in ('Principal', 'Admin', 'superuser'):
+            priv_res = self.client.post(reverse('register'), {
+                'full_name': 'Bad Actor',
+                'username': f'bad_{bad_role}',
+                'email': f'bad_{bad_role}@edu.test',
+                'role': bad_role,
+                'password': 'StrongPassword123!',
+                'confirm_password': 'StrongPassword123!',
+            })
+            self.assertEqual(priv_res.status_code, 200)
+            self.assertContains(priv_res, 'Only Student or Teacher accounts can be registered publicly.')
+            self.assertFalse(CustomUser.objects.filter(username=f'bad_{bad_role}').exists())
+
+        # Password mismatch
+        mismatch = self.client.post(reverse('register'), {
+            'full_name': 'Bob',
+            'username': 'bob_stu',
+            'email': 'bob@edu.test',
+            'role': 'Student',
+            'student_id': 'USN999',
+            'department': 'MCA',
+            'semester': 'Sem 1',
+            'password': 'StrongPassword123!',
+            'confirm_password': 'DifferentPassword123!',
+        })
+        self.assertEqual(mismatch.status_code, 200)
+        self.assertContains(mismatch, 'Passwords do not match.')
+
+        # Invalid/weak password
+        weak = self.client.post(reverse('register'), {
+            'full_name': 'Bob',
+            'username': 'bob_stu',
+            'email': 'bob@edu.test',
+            'role': 'Student',
+            'student_id': 'USN999',
+            'department': 'MCA',
+            'semester': 'Sem 1',
+            'password': '123',
+            'confirm_password': '123',
+        })
+        self.assertEqual(weak.status_code, 200)
+        self.assertFalse(CustomUser.objects.filter(username='bob_stu').exists())
+
+        # Duplicate username
+        dup_user = self.client.post(reverse('register'), {
+            'full_name': 'Dup User',
+            'username': 'student_test',
+            'email': 'unique@edu.test',
+            'role': 'Student',
+            'student_id': 'USN888',
+            'department': 'MCA',
+            'semester': 'Sem 1',
+            'password': 'StrongPassword123!',
+            'confirm_password': 'StrongPassword123!',
+        })
+        self.assertEqual(dup_user.status_code, 200)
+        self.assertContains(dup_user, 'already taken')
+
+        # Duplicate email
+        self.student.email = 'taken@edu.test'
+        self.student.save(update_fields=['email'])
+        dup_email = self.client.post(reverse('register'), {
+            'full_name': 'Dup Email',
+            'username': 'fresh_user',
+            'email': 'taken@edu.test',
+            'role': 'Student',
+            'student_id': 'USN777',
+            'department': 'MCA',
+            'semester': 'Sem 1',
+            'password': 'StrongPassword123!',
+            'confirm_password': 'StrongPassword123!',
+        })
+        self.assertEqual(dup_email.status_code, 200)
+        self.assertContains(dup_email, 'already registered')
+
+    def test_login_database_error_handled_gracefully(self):
+        from unittest.mock import patch
+        from django.db import OperationalError
+
+        with patch('accounts.views.CustomUser.objects.filter', side_effect=OperationalError('db down')):
+            res = self.client.post(reverse('login'), {
+                'username': 'student_test',
+                'password': 'Password123!',
+            })
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Unable to process your login right now. Please try again later.')
 
     def test_principal_add_teacher(self):
         self.client.login(username='principal_test', password='Password123!')
