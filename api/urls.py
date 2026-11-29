@@ -25,6 +25,19 @@ urlpatterns = [
     # Lecture Logs & Materials
     path('lecture-logs/', views.api_lecture_logs, name='api_lecture_logs'),
     path('materials/', views.api_materials_list, name='api_materials'),
+    path('courses/<int:course_id>/resources/', views.api_course_resources, name='api_course_resources'),
+    path('resources/<int:resource_id>/', views.api_resource_detail, name='api_resource_detail'),
+    path('resources/<int:resource_id>/download/', views.api_resource_download, name='api_resource_download'),
+
+    # Quizzes & Results
+    path('courses/<int:course_id>/quizzes/', views.api_course_quizzes, name='api_course_quizzes'),
+    path('quizzes/<int:quiz_id>/', views.api_quiz_detail, name='api_quiz_detail'),
+    path('quizzes/<int:quiz_id>/questions/', views.api_quiz_questions, name='api_quiz_questions'),
+    path('quizzes/<int:quiz_id>/submit/', views.api_quiz_submit, name='api_quiz_submit'),
+
+    # Ask Faculty (Doubts)
+    path('doubts/', views.api_doubts, name='api_doubts'),
+    path('doubts/<int:doubt_id>/answer/', views.api_answer_doubt, name='api_answer_doubt'),
 
     # Messaging
     path('chat/contacts/', views.api_chat_contacts, name='api_chat_contacts'),

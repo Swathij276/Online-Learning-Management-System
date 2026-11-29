@@ -232,7 +232,7 @@ def _build_fallback_quiz(topic_label, courses, difficulty='medium'):
 
 
 def _build_fallback_response(user, question, mode, courses, current_topic, doc_title='', doc_text='', difficulty='medium'):
-    """Graceful, mode-aware academic fallback when GEMINI_API_KEY is unset or provider is unavailable."""
+    """Graceful, mode-aware academic fallback when GROQ_API_KEY is unset or Groq is unavailable."""
     topic_label = current_topic or question
     words = {w.lower().strip(".,?!:;()[]\"'") for w in topic_label.split() if len(w) > 2}
 
@@ -267,7 +267,7 @@ def _build_fallback_response(user, question, mode, courses, current_topic, doc_t
             f"{snippet}\n\n"
             "### Key Study Takeaway\n"
             "Review the highlighted definitions above and test yourself using **Quiz Mode**. "
-            "*(Note: Configure `GEMINI_API_KEY` on the server for full AI-synthesized explanations.)*"
+            "*(AI tutoring is temporarily in offline syllabus mode. Please try again shortly.)*"
         ), {'source_document': doc_title}
 
     parts = []
@@ -299,7 +299,7 @@ def _build_fallback_response(user, question, mode, courses, current_topic, doc_t
 
     if not matched_topics and not matched_notes:
         cnames = ', '.join(c.course_name for c in courses) or 'your enrolled courses'
-        parts.append(f"\nGrounded in LMS courses ({cnames}). Configure `GEMINI_API_KEY` in server environment variables for full generative AI tutoring, or use **Ask Faculty** for instructor help.")
+        parts.append(f"\nGrounded in LMS courses ({cnames}). The AI tutor is temporarily unavailable right now — please try again shortly or use **Ask Faculty** for instructor help.")
 
     return "\n".join(parts), {}
 
@@ -386,7 +386,9 @@ def generate_ai_reply(
     groq_api_key = os.getenv('GROQ_API_KEY', '').strip()
     groq_model = os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b').strip() or 'openai/gpt-oss-20b'
 
-    if groq_api_key:
+    if not groq_api_key:
+        provider_notice = 'AI service is not configured on the server; showing LMS study fallback.'
+    else:
         try:
             from groq import (
                 APIConnectionError,
@@ -434,37 +436,7 @@ def generate_ai_reply(
         except Exception:
             provider_notice = 'AI service is temporarily unavailable; showing LMS study fallback.'
 
-    # Optional secondary provider fallback if GEMINI_API_KEY is configured
-    gemini_api_key = os.getenv('GEMINI_API_KEY', '').strip()
-    gemini_model = os.getenv('AI_MODEL', 'gemini-2.5-flash').strip() or 'gemini-2.5-flash'
-    if gemini_api_key:
-        try:
-            from google import genai
-            prompt_sections = [system_message]
-            if history_lines:
-                prompt_sections.append("Recent Conversation:\n" + "\n".join(history_lines))
-            prompt_sections.append(f"Current User Message: {question}")
-            client = genai.Client(api_key=gemini_api_key)
-            response = client.models.generate_content(model=gemini_model, contents="\n\n".join(prompt_sections))
-            raw_text = (getattr(response, 'text', '') or '').strip()
-            if raw_text:
-                conversation.current_topic = current_topic
-                conversation.mode = mode
-                conversation.save(update_fields=['current_topic', 'mode', 'updated_at'])
-
-                if mode == 'quiz':
-                    quiz_data = _parse_quiz_json(raw_text)
-                    if quiz_data:
-                        meta = {'quiz_data': quiz_data}
-                        if doc_title:
-                            meta['source_document'] = doc_title
-                        return quiz_data.get('intro', 'Here is your practice quiz:'), meta, 'gemini'
-                meta = {'source_document': doc_title} if doc_title else {}
-                return raw_text, meta, 'gemini'
-        except Exception:
-            pass
-
-    # Graceful fallback when provider key is not configured or provider errors/times out
+    # Graceful fallback when GROQ_API_KEY is unset or Groq is temporarily unavailable
     conversation.current_topic = current_topic
     conversation.mode = mode
     conversation.save(update_fields=['current_topic', 'mode', 'updated_at'])

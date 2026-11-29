@@ -169,3 +169,102 @@ def serialize_complaint(complaint):
         'created_at': complaint.created_at.isoformat() if complaint.created_at else None,
     }
 
+
+def serialize_course_resource(resource, request=None):
+    filename = resource.filename
+    ext = os.path.splitext(filename)[1].lower().lstrip('.') if filename else ''
+    rel_download = f"/api/v1/resources/{resource.id}/download/"
+    download_url = request.build_absolute_uri(rel_download) if request is not None else rel_download
+    uploader = resource.uploaded_by
+    uploader_name = f"{uploader.first_name} {uploader.last_name}".strip() or uploader.username
+    return {
+        'id': resource.id,
+        'course_id': resource.course_id,
+        'course_name': resource.course.course_name,
+        'unit_id': resource.unit_id,
+        'unit_name': resource.unit.unit_name if resource.unit else None,
+        'title': resource.title,
+        'description': resource.description or '',
+        'filename': filename,
+        'ext': ext,
+        'is_pdf': resource.is_pdf,
+        'download_url': download_url,
+        'uploaded_by_id': uploader.id,
+        'uploaded_by_name': uploader_name,
+        'uploaded_at': resource.uploaded_at.isoformat() if resource.uploaded_at else None,
+    }
+
+
+def serialize_quiz_question(question, include_answer=False):
+    data = {
+        'id': question.id,
+        'quiz_id': question.quiz_id,
+        'question_text': question.question_text,
+        'option_a': question.option_a,
+        'option_b': question.option_b,
+        'option_c': question.option_c,
+        'option_d': question.option_d,
+        'marks': question.marks,
+    }
+    if include_answer:
+        data['correct_option'] = question.correct_option
+        data['explanation'] = question.explanation or ''
+    return data
+
+
+def serialize_quiz_result(result):
+    student = result.student
+    student_name = f"{student.first_name} {student.last_name}".strip() or student.username
+    return {
+        'id': result.id,
+        'quiz_id': result.quiz_id,
+        'student_id': student.id,
+        'student_username': student.username,
+        'student_name': student_name,
+        'marks_obtained': result.marks_obtained,
+        'max_marks': result.quiz.max_marks,
+        'percentage': result.percentage,
+        'remarks': result.remarks or '',
+        'uploaded_at': result.uploaded_at.isoformat() if result.uploaded_at else None,
+    }
+
+
+def serialize_quiz(quiz, user=None):
+    data = {
+        'id': quiz.id,
+        'course_id': quiz.course_id,
+        'course_name': quiz.course.course_name,
+        'title': quiz.title,
+        'description': quiz.description or '',
+        'quiz_date': quiz.quiz_date.isoformat() if quiz.quiz_date else None,
+        'max_marks': quiz.max_marks,
+        'question_count': quiz.questions.count(),
+        'created_at': quiz.created_at.isoformat() if quiz.created_at else None,
+    }
+    if user is not None and user.is_student_role:
+        res = quiz.results.filter(student=user).first()
+        data['my_result'] = serialize_quiz_result(res) if res else None
+    elif user is not None:
+        data['results'] = [serialize_quiz_result(r) for r in quiz.results.select_related('student').all()]
+    return data
+
+
+def serialize_student_doubt(doubt):
+    student = doubt.student
+    faculty = doubt.faculty
+    return {
+        'id': doubt.id,
+        'course_id': doubt.course_id,
+        'course_name': doubt.course.course_name,
+        'student_id': student.id,
+        'student_name': f"{student.first_name} {student.last_name}".strip() or student.username,
+        'faculty_id': faculty.id,
+        'faculty_name': f"{faculty.first_name} {faculty.last_name}".strip() or faculty.username,
+        'subject': doubt.subject,
+        'question': doubt.question,
+        'answer': doubt.answer or '',
+        'status': doubt.status,
+        'created_at': doubt.created_at.isoformat() if doubt.created_at else None,
+        'answered_at': doubt.answered_at.isoformat() if doubt.answered_at else None,
+    }
+

@@ -7,12 +7,23 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.db.models import Q
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 
-from courses.models import Course, Enrollment, Topic
-from progress.models import ChatMessage, Complaint, DailyProgress
+from courses.models import (
+    Course,
+    CourseQuiz,
+    CourseResource,
+    Enrollment,
+    QuizQuestion,
+    QuizResult,
+    Topic,
+    Unit,
+)
+from progress.models import ChatMessage, Complaint, DailyProgress, StudentDoubt
 from progress.views import (
     ALLOWED_ATTACHMENT_EXTENSIONS,
     MAX_UPLOAD_SIZE,
@@ -38,7 +49,12 @@ from .serializers import (
     serialize_chat_message,
     serialize_complaint,
     serialize_course,
+    serialize_course_resource,
     serialize_daily_progress,
+    serialize_quiz,
+    serialize_quiz_question,
+    serialize_quiz_result,
+    serialize_student_doubt,
     serialize_topic,
     serialize_user,
 )
@@ -592,13 +608,377 @@ def api_materials_list(request):
         .select_related('topic__unit__course', 'teacher')
         .order_by('-date', '-id')
     )
+    resources = (
+        CourseResource.objects.filter(course_id__in=course_ids)
+        .select_related('course', 'unit', 'uploaded_by')
+        .order_by('-uploaded_at', '-id')
+    )
 
     course_id = request.GET.get('course_id')
     if course_id:
         logs = logs.filter(topic__unit__course_id=course_id)
+        resources = resources.filter(course_id=course_id)
 
     return json_success(
-        data={'materials': [serialize_daily_progress(log, request) for log in logs]}
+        data={
+            'materials': [serialize_daily_progress(log, request) for log in logs],
+            'resources': [serialize_course_resource(r, request) for r in resources],
+        }
+    )
+
+
+def _can_view_course(user, course):
+    if user.is_principal_role or user.is_superuser:
+        return True
+    if user.is_teacher_role:
+        return course.teacher_id == user.id
+    return Enrollment.objects.filter(student=user, course=course).exists()
+
+
+def _can_manage_course(user, course):
+    if user.is_principal_role or user.is_superuser:
+        return True
+    return user.is_teacher_role and course.teacher_id == user.id
+
+
+@api_auth_required
+def api_course_resources(request, course_id):
+    course = get_object_or_404(Course.objects.select_related('teacher'), id=course_id)
+    if request.method == 'GET':
+        if not _can_view_course(request.user, course):
+            return json_error('You do not have access to this course.', status=403, code='forbidden')
+        resources = course.resources.select_related('course', 'unit', 'uploaded_by').all()
+        return json_success(
+            data={'resources': [serialize_course_resource(r, request) for r in resources]}
+        )
+
+    if request.method == 'POST':
+        if not _can_manage_course(request.user, course):
+            return json_error('Permission denied to upload resources for this course.', status=403, code='forbidden')
+
+        title = (request.POST.get('title') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        unit_id = (request.POST.get('unit_id') or '').strip()
+        uploaded_file = request.FILES.get('file')
+
+        if not title or not uploaded_file:
+            return json_error('Resource title and file are required.', status=400)
+
+        if uploaded_file.size > MAX_UPLOAD_SIZE:
+            return json_error('File size exceeds the 10 MB limit.', status=400)
+
+        ext = os.path.splitext(uploaded_file.name)[1].lower()
+        if ext not in ALLOWED_ATTACHMENT_EXTENSIONS:
+            return json_error(f"File format '{ext}' is not supported.", status=400)
+
+        unit = Unit.objects.filter(id=int(unit_id), course=course).first() if unit_id.isdigit() else None
+        resource = CourseResource.objects.create(
+            course=course,
+            unit=unit,
+            uploaded_by=request.user,
+            title=title,
+            description=description,
+            file=uploaded_file,
+        )
+        return json_success(
+            data={'resource': serialize_course_resource(resource, request)},
+            message=f"Resource '{title}' uploaded successfully.",
+            status=201,
+        )
+
+    return json_error('Method not allowed.', status=405)
+
+
+@api_auth_required
+def api_resource_detail(request, resource_id):
+    resource = get_object_or_404(CourseResource.objects.select_related('course', 'unit', 'uploaded_by'), id=resource_id)
+    if not _can_manage_course(request.user, resource.course):
+        return json_error('Permission denied to modify this resource.', status=403, code='forbidden')
+
+    if request.method in ('PATCH', 'PUT'):
+        body = parse_json_body(request)
+        if body is None:
+            return json_error('Invalid JSON request body.', status=400)
+        if 'title' in body:
+            new_title = str(body['title']).strip()
+            if not new_title:
+                return json_error('Title cannot be empty.', status=400)
+            resource.title = new_title
+        if 'description' in body:
+            resource.description = str(body['description']).strip()
+        resource.save()
+        return json_success(
+            data={'resource': serialize_course_resource(resource, request)},
+            message='Resource updated successfully.',
+        )
+
+    if request.method == 'DELETE':
+        title = resource.title
+        if resource.file:
+            try:
+                resource.file.delete(save=False)
+            except OSError:
+                pass
+        resource.delete()
+        return json_success(message=f"Resource '{title}' deleted.")
+
+    return json_error('Method not allowed.', status=405)
+
+
+@api_auth_required
+def api_resource_download(request, resource_id):
+    if request.method != 'GET':
+        return json_error('Method not allowed.', status=405)
+    resource = get_object_or_404(CourseResource.objects.select_related('course'), id=resource_id)
+    if not _can_view_course(request.user, resource.course):
+        return json_error('You do not have access to download this resource.', status=403, code='forbidden')
+    if not resource.file or not resource.file.storage.exists(resource.file.name):
+        return json_error('File not found on server.', status=404, code='file_not_found')
+
+    return FileResponse(
+        resource.file.open('rb'),
+        as_attachment=True,
+        filename=resource.filename or 'resource',
+    )
+
+
+# ==============================
+# QUIZZES & RESULTS
+# ==============================
+@api_auth_required
+def api_course_quizzes(request, course_id):
+    course = get_object_or_404(Course.objects.select_related('teacher'), id=course_id)
+    if request.method == 'GET':
+        if not _can_view_course(request.user, course):
+            return json_error('You do not have access to this course.', status=403, code='forbidden')
+        quizzes = course.quizzes.prefetch_related('questions', 'results__student').all()
+        return json_success(
+            data={'quizzes': [serialize_quiz(q, request.user) for q in quizzes]}
+        )
+
+    if request.method == 'POST':
+        if not _can_manage_course(request.user, course):
+            return json_error('Permission denied to create quizzes for this course.', status=403, code='forbidden')
+        body = parse_json_body(request)
+        if body is None:
+            return json_error('Invalid JSON request body.', status=400)
+        title = (body.get('title') or '').strip()
+        if not title:
+            return json_error('Quiz title is required.', status=400)
+        description = (body.get('description') or '').strip()
+        quiz_date = parse_date(str(body.get('quiz_date') or date.today())) or date.today()
+        try:
+            max_marks = float(body.get('max_marks') or 100.0)
+        except (ValueError, TypeError):
+            max_marks = 100.0
+        quiz = CourseQuiz.objects.create(
+            course=course,
+            created_by=request.user,
+            title=title,
+            description=description,
+            quiz_date=quiz_date,
+            max_marks=max_marks,
+        )
+        return json_success(
+            data={'quiz': serialize_quiz(quiz, request.user)},
+            message=f"Quiz '{title}' created.",
+            status=201,
+        )
+
+    return json_error('Method not allowed.', status=405)
+
+
+@api_auth_required
+def api_quiz_detail(request, quiz_id):
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    if request.method == 'GET':
+        if not _can_view_course(request.user, quiz.course):
+            return json_error('You do not have access to this quiz.', status=403, code='forbidden')
+        include_answer = _can_manage_course(request.user, quiz.course)
+        return json_success(
+            data={
+                'quiz': serialize_quiz(quiz, request.user),
+                'questions': [serialize_quiz_question(q, include_answer=include_answer) for q in quiz.questions.all()],
+            }
+        )
+
+    if request.method == 'DELETE':
+        if not _can_manage_course(request.user, quiz.course):
+            return json_error('Permission denied.', status=403, code='forbidden')
+        title = quiz.title
+        quiz.delete()
+        return json_success(message=f"Quiz '{title}' deleted.")
+
+    return json_error('Method not allowed.', status=405)
+
+
+@api_auth_required
+def api_quiz_questions(request, quiz_id):
+    if request.method != 'POST':
+        return json_error('Method not allowed.', status=405)
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    if not _can_manage_course(request.user, quiz.course):
+        return json_error('Permission denied.', status=403, code='forbidden')
+    body = parse_json_body(request)
+    if body is None:
+        return json_error('Invalid JSON request body.', status=400)
+
+    question_text = (body.get('question_text') or '').strip()
+    opt_a = (body.get('option_a') or '').strip()
+    opt_b = (body.get('option_b') or '').strip()
+    opt_c = (body.get('option_c') or '').strip()
+    opt_d = (body.get('option_d') or '').strip()
+    correct = (body.get('correct_option') or 'A').strip().upper()
+    explanation = (body.get('explanation') or '').strip()
+    if not question_text or not opt_a or not opt_b or not opt_c or not opt_d:
+        return json_error('Question and all 4 options (A-D) are required.', status=400)
+    if correct not in ('A', 'B', 'C', 'D'):
+        correct = 'A'
+    try:
+        marks = float(body.get('marks') or 1.0)
+    except (ValueError, TypeError):
+        marks = 1.0
+
+    q = QuizQuestion.objects.create(
+        quiz=quiz,
+        question_text=question_text,
+        option_a=opt_a,
+        option_b=opt_b,
+        option_c=opt_c,
+        option_d=opt_d,
+        correct_option=correct,
+        marks=marks,
+        explanation=explanation,
+    )
+    return json_success(
+        data={'question': serialize_quiz_question(q, include_answer=True)},
+        message='Question added.',
+        status=201,
+    )
+
+
+@api_auth_required
+def api_quiz_submit(request, quiz_id):
+    if request.method != 'POST':
+        return json_error('Method not allowed.', status=405)
+    quiz = get_object_or_404(CourseQuiz.objects.select_related('course'), id=quiz_id)
+    if not _can_view_course(request.user, quiz.course):
+        return json_error('You must be enrolled in this course to submit this quiz.', status=403, code='forbidden')
+
+    questions = list(quiz.questions.all())
+    if not questions:
+        return json_error('This quiz has no questions yet.', status=400)
+
+    body = parse_json_body(request)
+    if body is None:
+        return json_error('Invalid JSON request body.', status=400)
+    answers = body.get('answers') or {}
+    if not isinstance(answers, dict):
+        return json_error('Answers must be an object mapping question IDs to options.', status=400)
+
+    total_possible = sum(q.marks for q in questions)
+    earned = 0.0
+    review = []
+    for q in questions:
+        selected = str(answers.get(str(q.id)) or answers.get(q.id) or '').strip().upper()
+        is_correct = selected == q.correct_option
+        if is_correct:
+            earned += q.marks
+        review.append({
+            'question_id': q.id,
+            'selected': selected,
+            'correct_option': q.correct_option,
+            'is_correct': is_correct,
+            'explanation': q.explanation or '',
+        })
+
+    final_score = round((earned / total_possible) * quiz.max_marks, 1) if total_possible > 0 else 0.0
+    result, _ = QuizResult.objects.update_or_create(
+        quiz=quiz,
+        student=request.user,
+        defaults={
+            'marks_obtained': final_score,
+            'remarks': f"Auto-graded: {earned:g}/{total_possible:g} pts",
+        },
+    )
+    return json_success(
+        data={
+            'result': serialize_quiz_result(result),
+            'review': review,
+        },
+        message=f"Quiz submitted! Score: {final_score} / {quiz.max_marks}",
+    )
+
+
+# ==============================
+# ASK FACULTY (STUDENT DOUBTS)
+# ==============================
+@api_auth_required
+def api_doubts(request):
+    user = request.user
+    if request.method == 'GET':
+        if user.is_principal_role or user.is_superuser:
+            qs = StudentDoubt.objects.all()
+        elif user.is_teacher_role:
+            qs = StudentDoubt.objects.filter(course__teacher=user)
+        else:
+            qs = StudentDoubt.objects.filter(student=user)
+        qs = qs.select_related('course', 'student', 'faculty').order_by('-created_at')
+        return json_success(data={'doubts': [serialize_student_doubt(d) for d in qs]})
+
+    if request.method == 'POST':
+        if not user.is_student_role:
+            return json_error('Only students can submit doubts to faculty.', status=403, code='forbidden')
+        body = parse_json_body(request)
+        if body is None:
+            return json_error('Invalid JSON request body.', status=400)
+        course_id = body.get('course_id')
+        subject = (body.get('subject') or '').strip()
+        question = (body.get('question') or '').strip()
+        if not course_id or not subject or not question:
+            return json_error('Course, subject, and question are required.', status=400)
+
+        course = get_object_or_404(Course.objects.select_related('teacher'), id=course_id)
+        if not Enrollment.objects.filter(student=user, course=course).exists():
+            return json_error('You must be enrolled in this course to ask faculty.', status=403, code='forbidden')
+
+        doubt = StudentDoubt.objects.create(
+            student=user,
+            course=course,
+            faculty=course.teacher,
+            subject=subject,
+            question=question,
+        )
+        return json_success(
+            data={'doubt': serialize_student_doubt(doubt)},
+            message='Your doubt has been sent to faculty.',
+            status=201,
+        )
+
+    return json_error('Method not allowed.', status=405)
+
+
+@api_auth_required
+def api_answer_doubt(request, doubt_id):
+    if request.method != 'POST':
+        return json_error('Method not allowed.', status=405)
+    doubt = get_object_or_404(StudentDoubt.objects.select_related('course', 'student', 'faculty'), id=doubt_id)
+    if not _can_manage_course(request.user, doubt.course):
+        return json_error('Permission denied to answer this doubt.', status=403, code='forbidden')
+    body = parse_json_body(request)
+    if body is None:
+        return json_error('Invalid JSON request body.', status=400)
+    answer = (body.get('answer') or '').strip()
+    if not answer:
+        return json_error('Answer cannot be empty.', status=400)
+
+    doubt.answer = answer
+    doubt.status = 'Answered'
+    doubt.answered_at = timezone.now()
+    doubt.save(update_fields=['answer', 'status', 'answered_at'])
+    return json_success(
+        data={'doubt': serialize_student_doubt(doubt)},
+        message='Doubt answered successfully.',
     )
 
 

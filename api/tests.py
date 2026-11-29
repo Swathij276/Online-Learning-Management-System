@@ -324,3 +324,130 @@ class ApiEndpointsTest(TestCase):
         self.assertEqual(db_err.status_code, 503)
         self.assertIn('Unable to process your login right now', db_err.json()['error'])
 
+    def test_course_resources_quizzes_and_doubts_endpoints(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        Enrollment.objects.get_or_create(student=self.student, course=self.course)
+        t_token = self._login('teacher1')
+        s_token = self._login('student1')
+        other_student = User.objects.create_user(
+            username='student_unenrolled', password='Password@123', role='Student'
+        )
+        other_token = self._login('student_unenrolled')
+
+        # 1. Student cannot upload course resource (403)
+        pdf_file = SimpleUploadedFile('notes.pdf', b'%PDF-1.4\n%Sample', content_type='application/pdf')
+        denied_upload = self.client.post(
+            f'/api/v1/courses/{self.course.id}/resources/',
+            {'title': 'Unit 1 PDF', 'file': pdf_file},
+            **self._auth_headers(s_token),
+        )
+        self.assertEqual(denied_upload.status_code, 403)
+
+        # 2. Invalid file type rejected (400)
+        exe_file = SimpleUploadedFile('bad.exe', b'MZ', content_type='application/octet-stream')
+        bad_upload = self.client.post(
+            f'/api/v1/courses/{self.course.id}/resources/',
+            {'title': 'Bad File', 'file': exe_file},
+            **self._auth_headers(t_token),
+        )
+        self.assertEqual(bad_upload.status_code, 400)
+
+        # 3. Teacher uploads PDF resource (201)
+        pdf_file2 = SimpleUploadedFile('unit1.pdf', b'%PDF-1.4\n%Unit1', content_type='application/pdf')
+        ok_upload = self.client.post(
+            f'/api/v1/courses/{self.course.id}/resources/',
+            {'title': 'Unit 1 Notes', 'description': 'Core PDF', 'file': pdf_file2},
+            **self._auth_headers(t_token),
+        )
+        self.assertEqual(ok_upload.status_code, 201)
+        res_id = ok_upload.json()['data']['resource']['id']
+
+        # 4. Enrolled student sees resource in /materials/ and can download it; unenrolled cannot (403)
+        mat_list = self.client.get('/api/v1/materials/', **self._auth_headers(s_token))
+        self.assertEqual(mat_list.status_code, 200)
+        self.assertEqual(len(mat_list.json()['data']['resources']), 1)
+
+        dl_ok = self.client.get(f'/api/v1/resources/{res_id}/download/', **self._auth_headers(s_token))
+        self.assertEqual(dl_ok.status_code, 200)
+        dl_ok.close()
+
+        dl_denied = self.client.get(f'/api/v1/resources/{res_id}/download/', **self._auth_headers(other_token))
+        self.assertEqual(dl_denied.status_code, 403)
+
+        # 5. Teacher edits and deletes resource
+        edit_res = self.client.patch(
+            f'/api/v1/resources/{res_id}/',
+            data=json.dumps({'title': 'Unit 1 Updated'}),
+            content_type='application/json',
+            **self._auth_headers(t_token),
+        )
+        self.assertEqual(edit_res.status_code, 200)
+        self.assertEqual(edit_res.json()['data']['resource']['title'], 'Unit 1 Updated')
+
+        del_res = self.client.delete(f'/api/v1/resources/{res_id}/', **self._auth_headers(t_token))
+        self.assertEqual(del_res.status_code, 200)
+
+        # 6. Quizzes: Teacher creates quiz & adds question; Student attempts & scores 100%
+        q_create = self.client.post(
+            f'/api/v1/courses/{self.course.id}/quizzes/',
+            data=json.dumps({'title': 'Midterm Quiz', 'max_marks': 10}),
+            content_type='application/json',
+            **self._auth_headers(t_token),
+        )
+        self.assertEqual(q_create.status_code, 201)
+        quiz_id = q_create.json()['data']['quiz']['id']
+
+        q_add = self.client.post(
+            f'/api/v1/quizzes/{quiz_id}/questions/',
+            data=json.dumps({
+                'question_text': 'What is FIFO?',
+                'option_a': 'Queue',
+                'option_b': 'Stack',
+                'option_c': 'Tree',
+                'option_d': 'Graph',
+                'correct_option': 'A',
+                'marks': 2,
+            }),
+            content_type='application/json',
+            **self._auth_headers(t_token),
+        )
+        self.assertEqual(q_add.status_code, 201)
+        question_id = q_add.json()['data']['question']['id']
+
+        s_quiz = self.client.get(f'/api/v1/quizzes/{quiz_id}/', **self._auth_headers(s_token))
+        self.assertEqual(s_quiz.status_code, 200)
+        self.assertNotIn('correct_option', s_quiz.json()['data']['questions'][0])
+
+        s_submit = self.client.post(
+            f'/api/v1/quizzes/{quiz_id}/submit/',
+            data=json.dumps({'answers': {str(question_id): 'A'}}),
+            content_type='application/json',
+            **self._auth_headers(s_token),
+        )
+        self.assertEqual(s_submit.status_code, 200)
+        self.assertEqual(s_submit.json()['data']['result']['marks_obtained'], 10.0)
+
+        # 7. Ask Faculty: Student submits doubt, Teacher answers
+        d_create = self.client.post(
+            '/api/v1/doubts/',
+            data=json.dumps({
+                'course_id': self.course.id,
+                'subject': 'Paging',
+                'question': 'How does a TLB speed up address translation?',
+            }),
+            content_type='application/json',
+            **self._auth_headers(s_token),
+        )
+        self.assertEqual(d_create.status_code, 201)
+        doubt_id = d_create.json()['data']['doubt']['id']
+
+        d_ans = self.client.post(
+            f'/api/v1/doubts/{doubt_id}/answer/',
+            data=json.dumps({'answer': 'TLB caches recent page-table translations in fast hardware.'}),
+            content_type='application/json',
+            **self._auth_headers(t_token),
+        )
+        self.assertEqual(d_ans.status_code, 200)
+        self.assertEqual(d_ans.json()['data']['doubt']['status'], 'Answered')
+
