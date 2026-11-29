@@ -20,14 +20,8 @@ class CustomUser(AbstractUser):
 
     is_teacher = models.BooleanField(default=False)
     is_student = models.BooleanField(default=False)
-    is_approved = models.BooleanField(default=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='Student')
     user_type = models.CharField(max_length=20, choices=USER_TYPE_CHOICES, default='student')
-    department = models.CharField(max_length=120, blank=True, default='')
-    student_id = models.CharField(max_length=60, blank=True, null=True, unique=True)
-    semester = models.CharField(max_length=40, blank=True, default='')
-    employee_id = models.CharField(max_length=60, blank=True, null=True, unique=True)
-    designation = models.CharField(max_length=100, blank=True, default='')
     last_seen = models.DateTimeField(default=now)
 
     def save(self, *args, **kwargs):

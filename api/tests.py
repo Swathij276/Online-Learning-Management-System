@@ -305,7 +305,7 @@ class ApiEndpointsTest(TestCase):
             content_type='application/json',
         )
         self.assertEqual(missing.status_code, 401)
-        self.assertIn('Account not found', missing.json()['error'])
+        self.assertIn('User does not exist', missing.json()['error'])
 
         wrong_pw = self.client.post(
             '/api/v1/auth/login/',
@@ -314,20 +314,6 @@ class ApiEndpointsTest(TestCase):
         )
         self.assertEqual(wrong_pw.status_code, 401)
         self.assertIn('Incorrect password', wrong_pw.json()['error'])
-
-        pending_t = User.objects.create_user(
-            username='pending_t_api',
-            password='Password@123',
-            role='Teacher',
-            is_approved=False,
-        )
-        pending_res = self.client.post(
-            '/api/v1/auth/login/',
-            data=json.dumps({'username': pending_t.username, 'password': 'Password@123'}),
-            content_type='application/json',
-        )
-        self.assertEqual(pending_res.status_code, 403)
-        self.assertIn('awaiting approval', pending_res.json()['error'])
 
         with patch('api.views.User.objects.filter', side_effect=OperationalError('db down')):
             db_err = self.client.post(

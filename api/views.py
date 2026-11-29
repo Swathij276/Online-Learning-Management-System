@@ -1,4 +1,3 @@
-import logging
 import os
 from datetime import date, timedelta
 
@@ -45,7 +44,6 @@ from .serializers import (
 )
 
 User = get_user_model()
-logger = logging.getLogger(__name__)
 
 
 # ==============================
@@ -75,41 +73,21 @@ def api_login(request):
 
         if existing is None:
             return json_error(
-                'Account not found. Please register or contact your administrator.',
+                'User does not exist. Please contact your administrator.',
                 status=401,
                 code='user_not_found',
             )
 
-        if not existing.check_password(password):
-            return json_error(
-                'Incorrect password. Please try again.',
-                status=401,
-                code='incorrect_password',
-            )
-
-        if not existing.is_active:
-            return json_error(
-                'Your account is inactive. Contact the administrator.',
-                status=403,
-                code='account_disabled',
-            )
-
-        if existing.is_teacher_role and not existing.is_approved:
-            return json_error(
-                'Your teacher account is awaiting approval.',
-                status=403,
-                code='pending_approval',
-            )
-
         user = authenticate(request, username=existing.username, password=password)
         if user is None:
+            if not existing.is_active:
+                return json_error('This account is disabled.', status=403, code='account_disabled')
             return json_error(
                 'Incorrect password. Please try again.',
                 status=401,
                 code='incorrect_password',
             )
-    except DatabaseError as exc:
-        logger.exception('Database error during API login (%s): %s', exc.__class__.__name__, exc)
+    except DatabaseError:
         return json_error(
             'Unable to process your login right now. Please try again later.',
             status=503,

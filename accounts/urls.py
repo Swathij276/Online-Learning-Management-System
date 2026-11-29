@@ -2,9 +2,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    # Common Login & Registration
+    # Common Login
     path('login/', views.user_login, name='login'),
-    path('register/', views.user_register, name='register'),
 
     # Role-specific Logins
     path('teacher/login/', views.teacher_login, name='teacher_login'),
@@ -16,8 +15,6 @@ urlpatterns = [
 
     # User Management
     path('add-teacher/', views.add_teacher, name='add_teacher'),
-    path('approve-teacher/<int:id>/', views.approve_teacher, name='approve_teacher'),
-    path('reject-teacher/<int:id>/', views.reject_teacher, name='reject_teacher'),
     path('delete-teacher/<int:id>/', views.delete_teacher, name='delete_teacher'),
     path('add-student/', views.add_student, name='add_student'),
     path('delete-student/<int:id>/', views.delete_student, name='delete_student'),
